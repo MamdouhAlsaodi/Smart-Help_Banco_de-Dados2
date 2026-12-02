@@ -66,6 +66,7 @@ model Chamado {
   @@index([categoriaId])
   @@index([status])
   @@index([criadoEm])
+  @@index([status, criadoEm])
 }
 
 model Solucao {
