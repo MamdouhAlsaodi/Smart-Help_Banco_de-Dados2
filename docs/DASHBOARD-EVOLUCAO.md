@@ -12,10 +12,12 @@ Em PostgreSQL 16.15 local descartável, a agregação foi comparada com `summari
 
 No mesmo banco local, medimos as duas funções equivalentes via Prisma, com 50.005 registros, três aquecimentos e cinco medições: mediana de **202,45 ms** para buscar e resumir todas as linhas versus **26,33 ms** para o agregado. A medição inclui consultas e processamento Node, mas **não** HTTP, concorrência ou latência de rede externa. É uma amostra sintética de uma máquina e não garante desempenho igual em outras cargas; não se mediu impacto sobre escrita. Para testar com outros volumes, condições e distribuição, repita ambas as versões no mesmo ambiente e confira a igualdade dos resultados antes de comparar tempos.
 
+O teste de integração real com PostgreSQL também passou no CI: o log da execução [47169612896](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/actions/runs/47169612896) registra **1 pass, 0 skipped** para o teste de dashboard. Em verificação manual do navegador, contra banco isolado com 12 chamados sintéticos, foram conferidos somente os cartões: total 12, abertos 3, em atendimento 3, resolvidos + fechados 6, e estado de banco conectado. Isso não valida gráficos, apresentação móvel nem interações.
+
 ## Teste PostgreSQL opcional
 
 Somente num PostgreSQL descartável local, crie um banco vazio chamado `smarthelp_dashboard_test` e aplique as migrations. Com `DATABASE_URL` apontando para esse banco de teste, execute `SMARTHELP_DASHBOARD_DB_TEST=1 node --test test/dashboard-postgres.test.js`. O teste recusa host não local ou outro nome de banco, exige tabela de chamados vazia e reverte as inserções; ainda assim, use exclusivamente ambiente descartável. Sequências PostgreSQL podem avançar mesmo após rollback. Não use banco de demonstração nem credenciais reais.
 
 ## Assistência de IA
 
-Responsável: Mamdouh Alsaudi. Ferramenta de apoio: Pi com GPT-6-Luna. Pedido resumido: avaliar uma agregação PostgreSQL para o dashboard preservando os totais, chaves, valores zero, janela UTC e comportamento da API; testar e medir com dados sintéticos, sem presumir ganho.
+Responsável: Mamdouh Alsaudi. Ferramenta de apoio: Pi com GPT-6-Luna. Pedido resumido da implementação: avaliar agregação PostgreSQL para o dashboard preservando totais, chaves, valores zero, janela UTC e comportamento da API; testar e medir com dados sintéticos, sem presumir ganho. Esta atualização documental resumiu a implementação e as evidências fornecidas, corrigindo o estado do teste CI e registrando somente o que foi conferido no navegador.
