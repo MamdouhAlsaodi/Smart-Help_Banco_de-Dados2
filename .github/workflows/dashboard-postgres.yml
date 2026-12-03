@@ -1,0 +1,67 @@
+name: SmartHelp dashboard PostgreSQL test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/app.js'
+      - 'src/services/analytics.service.js'
+      - 'test/dashboard-postgres.test.js'
+      - 'prisma/schema.prisma'
+      - 'prisma/migrations/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dashboard-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/app.js'
+      - 'src/services/analytics.service.js'
+      - 'test/dashboard-postgres.test.js'
+      - 'prisma/schema.prisma'
+      - 'prisma/migrations/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dashboard-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: smarthelp_dashboard_test
+          POSTGRES_USER: synthetic
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U synthetic -d smarthelp_dashboard_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate local Prisma client
+        run: ./node_modules/.bin/prisma generate
+        env:
+          DATABASE_URL: postgresql://synthetic@localhost:${{ job.services.postgres.ports[5432] }}/smarthelp_dashboard_test?schema=public
+      - name: Deploy migrations to disposable test database
+        run: ./node_modules/.bin/prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://synthetic@localhost:${{ job.services.postgres.ports[5432] }}/smarthelp_dashboard_test?schema=public
+      - name: Run PostgreSQL dashboard test (must not skip)
+        run: node --test test/dashboard-postgres.test.js
+        env:
+          SMARTHELP_DASHBOARD_DB_TEST: '1'
+          DATABASE_URL: postgresql://synthetic@localhost:${{ job.services.postgres.ports[5432] }}/smarthelp_dashboard_test?schema=public
