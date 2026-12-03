@@ -401,6 +401,28 @@ Execução do `npm run db:seed` com o banco PostgreSQL ativo na infraestrutura D
 **Resultado:** Painel responsivo com indicadores, gráficos, filtro e busca; página de integração simulada que envia um chamado à API. Foram utilizados dados sintéticos.
 **Pendências:** Autenticação e autorização não implementadas; o protótipo não deve ser exposto publicamente.
 
+## 24 — Agregação nativa no PostgreSQL para `/api/estatisticas`
+
+**Responsável:** Eberson Carneiro (@Mudoviskyy)  
+**Ferramenta:** Antigravity IDE  
+**Modelo:** Gemini 4 Hydrogen  
+**Data:** 03/12/2026  
+
+**Prompt:**  
+Aplicar o item 3 das melhorias (agregação nativa no PostgreSQL para `/api/estatisticas`) e explicar o impacto no sistema, registrando as conversas/prompts em arquivo de log e realizando commit da feature.
+
+**Resultado:**  
+- `src/services/analytics.service.js`: adicionadas `buildEmptySeries`, `buildStatisticsFromAggregates` e `getEstatisticas` executando `prisma.chamado.groupBy` (`status` e `prioridade`) e `$queryRaw` com `DATE_TRUNC('day', "criadoEm")` e `COUNT(*)` na janela dos últimos 14 dias em paralelo via `Promise.all`, preservando o contrato JSON original.
+- `src/app.js`: rota `GET /api/estatisticas` atualizada para usar `getEstatisticas()`.
+- `test/analytics.test.js`: adicionados testes de equivalência de contrato e de verificação de que `findMany` não é mais chamado.
+- `docs/PROMPTS_LOG.md`: criado e atualizado com os registros das solicitações e respostas.
+- `npm test`: 49 aprovados, 0 falhas, 1 skip (Compose sem daemon Docker local).
+
+**Pendências:**  
+Medição comparativa antes/depois (`EXPLAIN ANALYZE`) em ambiente com Docker/PostgreSQL ativo.
+
+---
+
 ## Próximos registros
 
 As próximas atividades deverão seguir o formato:
