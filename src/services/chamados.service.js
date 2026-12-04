@@ -1,37 +1,140 @@
 import prisma from '../lib/prisma.js';
 
+const CAMPOS_ORDENACAO = ['criadoEm', 'atualizadoEm', 'titulo', 'prioridade', 'status'];
+
+function criarErroHttp(mensagem, status = 400) {
+  const error = new Error(mensagem);
+  error.status = status;
+  return error;
+}
+
+function parseInteiroPositivo(valor, nomeCampo) {
+  const numero = Number(valor);
+  if (!Number.isInteger(numero) || numero < 1) {
+    throw criarErroHttp(`Parâmetro "${nomeCampo}" deve ser um inteiro positivo.`);
+  }
+  return numero;
+}
+
+function parseDataFiltro(valor, nomeCampo, fimDoDia = false) {
+  const texto = String(valor).trim();
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(texto)
+    ? `${texto}T${fimDoDia ? '23:59:59.999Z' : '00:00:00.000Z'}`
+    : texto;
+  const data = new Date(iso);
+  if (Number.isNaN(data.valueOf())) {
+    throw criarErroHttp(`Parâmetro "${nomeCampo}" possui data inválida.`);
+  }
+  return data;
+}
+
+export function buildListarQuery(filtros = {}) {
+  const {
+    status,
+    prioridade,
+    categoriaId,
+    autorId,
+    tag,
+    tags,
+    dataInicio,
+    dataFim,
+    limite = 20,
+    pagina = 1,
+    ordenarPor = 'criadoEm',
+    ordem = 'desc'
+  } = filtros;
+
+  const paginaAtual = filtros.pagina !== undefined ? parseInteiroPositivo(pagina, 'pagina') : 1;
+  const limiteSolicitado = filtros.limite !== undefined ? parseInteiroPositivo(limite, 'limite') : 20;
+  const take = Math.min(limiteSolicitado, 100);
+  const skip = (paginaAtual - 1) * take;
+
+  const campo = CAMPOS_ORDENACAO.includes(ordenarPor) ? ordenarPor : 'criadoEm';
+  const direcao = ordem === 'asc' ? 'asc' : 'desc';
+
+  const where = {};
+  if (status) where.status = status;
+  if (prioridade) where.prioridade = prioridade;
+  if (categoriaId !== undefined && categoriaId !== '') {
+    where.categoriaId = parseInteiroPositivo(categoriaId, 'categoriaId');
+  }
+  if (autorId !== undefined && autorId !== '') {
+    where.autorId = parseInteiroPositivo(autorId, 'autorId');
+  }
+
+  if (tags) {
+    const listaTags = String(tags)
+      .split(',')
+      .map(t => t.trim())
+      .filter(Boolean);
+    if (listaTags.length > 0) {
+      where.tags = { some: { nome: { in: listaTags } } };
+    }
+  } else if (tag) {
+    where.tags = { some: { nome: String(tag).trim() } };
+  }
+
+  if (dataInicio || dataFim) {
+    const criadoEm = {};
+    if (dataInicio) criadoEm.gte = parseDataFiltro(dataInicio, 'dataInicio', false);
+    if (dataFim) criadoEm.lte = parseDataFiltro(dataFim, 'dataFim', true);
+    if (criadoEm.gte && criadoEm.lte && criadoEm.gte > criadoEm.lte) {
+      throw criarErroHttp('Parâmetro "dataInicio" não pode ser maior que "dataFim".');
+    }
+    where.criadoEm = criadoEm;
+  }
+
+  return {
+    paginaAtual,
+    take,
+    skip,
+    where,
+    // Critério secundário determinístico evita repetições/omissões em empates de ordenação.
+    orderBy: [{ [campo]: direcao }, { id: 'asc' }]
+  };
+}
+
 export const chamadosService = {
-  async listar(filtros = {}) {
-    const {
-      status, prioridade, categoriaId, autorId, tag,
-      limite = 20, pagina = 1, ordenarPor = 'criadoEm', ordem = 'desc'
-    } = filtros;
-    const take = Math.min(Number(limite) || 20, 100);
-    const skip = ((Number(pagina) || 1) - 1) * take;
+  async listar(filtros = {}, prismaClient = prisma) {
+    const { incluirMeta } = filtros;
+    const { paginaAtual, take, skip, where, orderBy } = buildListarQuery(filtros);
 
-    const CAMPOS_ORDENACAO = ['criadoEm', 'atualizadoEm', 'titulo', 'prioridade', 'status'];
-    const campo = CAMPOS_ORDENACAO.includes(ordenarPor) ? ordenarPor : 'criadoEm';
-    const direcao = ordem === 'asc' ? 'asc' : 'desc';
-
-    const where = {};
-    if (status) where.status = status;
-    if (prioridade) where.prioridade = prioridade;
-    if (categoriaId) where.categoriaId = Number(categoriaId);
-    if (autorId) where.autorId = Number(autorId);
-    if (tag) where.tags = { some: { nome: tag } };
-
-    return prisma.chamado.findMany({
+    const queryOptions = {
       where,
       take,
       skip,
-      orderBy: { [campo]: direcao },
+      orderBy,
       include: {
         autor: { select: { id: true, nome: true, email: true } },
         categoria: true,
         tags: true,
         solucao: true
       }
-    });
+    };
+
+    const retornarMeta = incluirMeta === true || incluirMeta === 'true';
+    if (!retornarMeta) {
+      return prismaClient.chamado.findMany(queryOptions);
+    }
+
+    const [itens, total] = await Promise.all([
+      prismaClient.chamado.findMany(queryOptions),
+      prismaClient.chamado.count({ where })
+    ]);
+
+    const totalPaginas = Math.max(1, Math.ceil(total / take));
+
+    return {
+      itens,
+      paginacao: {
+        total,
+        pagina: paginaAtual,
+        limite: take,
+        totalPaginas,
+        temProxima: paginaAtual < totalPaginas,
+        temAnterior: paginaAtual > 1
+      }
+    };
   },
 
   async buscarPorId(id) {

@@ -6,8 +6,12 @@ export const chamadosRouter = Router();
 // Listar chamados com filtros e paginação opcionais
 chamadosRouter.get('/', async (req, res, next) => {
   try {
-    const chamados = await chamadosService.listar(req.query);
-    res.json(chamados);
+    const resultado = await chamadosService.listar(req.query);
+    if (resultado && resultado.paginacao) {
+      res.set('X-Total-Count', String(resultado.paginacao.total));
+      res.set('X-Total-Pages', String(resultado.paginacao.totalPaginas));
+    }
+    res.json(resultado);
   } catch (error) {
     next(error);
   }

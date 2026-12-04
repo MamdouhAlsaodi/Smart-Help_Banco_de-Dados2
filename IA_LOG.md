@@ -423,6 +423,28 @@ Medição comparativa antes/depois (`EXPLAIN ANALYZE`) em ambiente com Docker/Po
 
 ---
 
+## 25 — Paginação determinística, metadados e filtro por período na listagem
+
+**Responsável:** Eberson Carneiro (@Mudoviskyy)  
+**Ferramenta:** Antigravity IDE  
+**Modelo:** Gemini 4 Hydrogen  
+**Data:** 04/12/2026  
+
+**Prompt:**  
+Aplicar o item 2 das melhorias (paginação determinística, metadados de paginação e filtro por período/múltiplas tags na listagem de chamados), explicar como melhora o sistema, registrar no log e enviar ao Git.
+
+**Resultado:**  
+- `src/services/chamados.service.js`: extraído `buildListarQuery` com critério secundário `{ id: 'asc' }`, validação HTTP 400 para paginação/IDs/datas, filtros `dataInicio`/`dataFim` e `tags` múltiplas, além de metadados opcionais (`incluirMeta=true`) via `Promise.all([findMany, count])` mantendo array por padrão.
+- `src/routes/chamados.routes.js`: headers `X-Total-Count` e `X-Total-Pages` emitidos quando há paginação com metadados.
+- `test/pagination-filters.test.js`: 5 novos testes cobrindo desempate, validação 400, filtros por período/tags e retrocompatibilidade.
+- `docs/PROMPTS_LOG.md`: adicionado Registro 03.
+- `npm test`: 54 aprovados, 0 falhas, 1 skip (Compose sem daemon Docker local).
+
+**Pendências:**  
+Validação ponta a ponta com PostgreSQL ativo em ambiente Docker.
+
+---
+
 ## Próximos registros
 
 As próximas atividades deverão seguir o formato:

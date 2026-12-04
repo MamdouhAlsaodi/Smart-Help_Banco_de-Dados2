@@ -50,3 +50,33 @@ Implementada a agregação nativa no PostgreSQL para o endpoint `GET /api/estati
 - **Memória e Rede (Node.js ↔ PostgreSQL):** antes, trafegavam $N$ registros pela rede e todos ficavam em memória no Node.js ($O(N)$); agora trafegam apenas ~4 linhas de status, ~3 de prioridade e até 14 linhas de série diária ($O(1)$ na aplicação).
 - **Uso de Índices:** o `WHERE "criadoEm" >= ... AND "criadoEm" < ...` permite ao PostgreSQL aproveitar o índice B-tree existente em `Chamado.criadoEm`.
 - **Escalabilidade e Latência:** o custo na camada Node.js passa a ser constante mesmo se a tabela crescer para centenas de milhares de chamados, mantendo o painel `/painel` 100% compatível.
+
+---
+
+## Registro 03 — Item 2: Paginação Determinística, Metadados e Filtro por Período
+
+**Data:** 04/12/2026  
+**Responsável:** Eberson Carneiro (@Mudoviskyy)  
+
+### Solicitação / Prompt do Usuário
+> pode aplicar o item 2, e me explique como ele vai melhorar o sistema ao final da implementação. pode enviar ao git para gerar registro.
+
+### Resposta / Implementação Realizada
+Implementada a paginação determinística, metadados compatíveis e filtros por período e múltiplas tags em `GET /api/chamados`:
+
+- **`src/services/chamados.service.js`**:
+  - Extraída a função `buildListarQuery(filtros)` com validação explícita (`400`) para `pagina`, `limite`, `categoriaId`, `autorId`, `dataInicio` e `dataFim`.
+  - Adicionado critério secundário determinístico `[{ [campo]: direcao }, { id: 'asc' }]` no `orderBy` para impedir repetições ou omissões em páginas consecutivas quando há empates de ordenação.
+  - Adicionados filtros por intervalo de datas (`dataInicio` e `dataFim`, com inclusão até `23:59:59.999Z` em datas `YYYY-MM-DD` e rejeição de intervalo invertido) e múltiplas tags (`tags=vpn,rede`).
+  - Adicionado suporte opt-in a `incluirMeta=true`, retornando `{ itens, paginacao: { total, pagina, limite, totalPaginas, temProxima, temAnterior } }` via `Promise.all([findMany, count])`, preservando o retorno em array por padrão para compatibilidade retroativa.
+- **`src/routes/chamados.routes.js`**:
+  - Adicionados cabeçalhos `X-Total-Count` e `X-Total-Pages` quando `incluirMeta=true`.
+- **`test/pagination-filters.test.js`**:
+  - Adicionados 5 testes unitários cobrindo ordenação determinística, limites/validação `400`, filtro por período/tags e compatibilidade retroativa da listagem.
+- **Validação:** `npm test` executado com sucesso (54 aprovados, 0 falhas, 1 skip de Compose sem daemon Docker).
+
+### Como Melhora o Sistema
+- **Consistência na Paginação:** em lotes inseridos no mesmo instante (como os 5.000 chamados do `seed.js`), o desempate por `id asc` garante que nenhum chamado apareça duplicado ou seja pulado entre páginas.
+- **Proteção contra Erros 500:** parâmetros inválidos (`pagina=0`, `pagina=-1`, `dataInicio` inválida) agora são bloqueados com `400 Bad Request` antes de chegarem ao Prisma/PostgreSQL.
+- **Navegação Rica sem Quebrar Consumidores:** o painel ou novos clientes podem usar `incluirMeta=true` para exibir total de páginas e botões Anterior/Próxima, enquanto scripts e rotas antigas continuam recebendo o array esperado.
+- **Consultas Temporais e por Múltiplas Tags:** viabiliza relatórios e filtros por período aproveitando o índice composto `(status, criadoEm)` e o índice `criadoEm`.
