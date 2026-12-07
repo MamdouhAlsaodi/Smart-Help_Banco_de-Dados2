@@ -219,7 +219,7 @@ Continuar a parte de Mamdouh em pequenos PRs: criar `prisma/schema.prisma` váli
 Modelar Usuario, Categoria, Chamado, Solucao e Tag conforme o contrato dos serviços (`autor`, `categoria`, `tags`, `solucao`, `responsavel`, FKs, timestamps, enums Status/Prioridade), com ações referenciais coerentes (sem órfãos), índices convencionais e nomes de tabela default compatíveis com o SQL de busca.
 
 **Resultado:**
-Criados `prisma/schema.prisma`, `docs/DER.md` e `test/schema.test.js`. TDD: teste escrito primeiro e confirmado em RED (3 de 5 testes falhavam por schema ausente/vazio); após a implementação, `prisma validate` aceitou o schema com `DATABASE_URL='postgresql://synthetic:synthetic@127.0.0.1:5432/synthetic?schema=public'` (sem conexão a serviço real), `prisma generate` produziu o client sem banco e os 5 testes de schema passaram verificando modelos, campos, relações, enums e compatibilidade de nomes com `src/services/search.service.js`. `git diff --check` sem apontamentos. Nenhuma migration foi gerada e não houve commit/push.
+Criados `prisma/schema.prisma`, `docs/DER.md` e `test/schema.test.js`. TDD: teste escrito primeiro e confirmado em RED (3 de 5 testes falhavam por schema ausente/vazio); após a implementação, `prisma validate` aceitou o schema com `DATABASE_URL='[URL de conexão omitida]'` (sem conexão a serviço real), `prisma generate` produziu o client sem banco e os 5 testes de schema passaram verificando modelos, campos, relações, enums e compatibilidade de nomes com `src/services/search.service.js`. `git diff --check` sem apontamentos. Nenhuma migration foi gerada e não houve commit/push.
 
 **Pendências:**
 Após `prisma generate`, dois testes pré-existentes de `test/degraded.test.js` passaram a falhar: com o client gerado e banco inacessível, o Prisma lança erro sem `status`, e o middleware de erro de `src/app.js` responde 500 em vez dos 503 esperados. A correção exige ajuste em `src/app.js` ou `src/lib/prisma.js` (mapear PrismaClientInitializationError para 503), fora do escopo deste incremento. Também pendentes: migration (Etapa 4), Full-Text Search (Etapa 8) e integração real com PostgreSQL.
@@ -240,7 +240,7 @@ Continuar as tarefas de Mamdouh em incrementos pequenos, verificar o trabalho de
 Conferir a compatibilidade do schema com todas as rotas atuais e testar a API após gerar o Prisma Client, sem banco real nem dados privados.
 
 **Resultado:**
-A revisão detectou que `/api/usuarios` exige `cargo` e que o modelo inicial continha `senhaHash` apesar de não haver autenticação; `cargo` foi adicionado como opcional e `senhaHash` removido. O teste do client passou a inspecionar o DMMF real. Com o client gerado e banco sintético indisponível, o teste antigo revelou respostas 500 em vez de 503; o middleware agora classifica erros de inicialização/conexão como 503, e o teste usa apenas `127.0.0.1:1` para nunca tocar no banco do desenvolvedor. `prisma validate`, `prisma generate` e 10 testes locais passaram.
+A revisão detectou que `/api/usuarios` exige `cargo` e que o modelo inicial continha `senhaHash` apesar de não haver autenticação; `cargo` foi adicionado como opcional e `senhaHash` removido. O teste do client passou a inspecionar o DMMF real. Com o client gerado e banco sintético indisponível, o teste antigo revelou respostas 500 em vez de 503; o middleware agora classifica erros de inicialização/conexão como 503, e o teste usa apenas `localhost:1` para nunca tocar no banco do desenvolvedor. `prisma validate`, `prisma generate` e 10 testes locais passaram.
 
 **Pendências:**
 Conexão PostgreSQL real, migrations, constraints aplicadas, Full-Text Search e testes de integração dependem dos incrementos seguintes; o teste atual de schema não substitui uma migração aplicada.
@@ -261,7 +261,7 @@ Continuar as tarefas de Mamdouh em lotes pequenos com Pi: produzir a migration i
 Etapa 4 do PLANO.md — migration inicial do schema Prisma 6.19.3 e teste de integridade offline, sem conectar PostgreSQL nem aplicar a migration em ambiente real.
 
 **Resultado:**
-Gerada `prisma/migrations/20261008_initial/migration.sql` com o diff canônico do schema (revisado manualmente: enums Status/Prioridade; tabelas Usuario, Categoria, Chamado, Solucao, Tag e _ChamadoToTag com PKs; 1:1 via UNIQUE em Solucao.chamadoId; uniques de email/nome; índices de Chamado, Solucao e da tabela de junção; FKs com RESTRICT/CASCADE e ON UPDATE CASCADE conforme o schema) e `migration_lock.toml` com provider postgresql. Criado `test/migration.test.js` (ESM) que valida integridade do SQL/lock offline e compara o arquivo, trimado, com o diff canônico regenerado na hora usando DATABASE_URL sintética (127.0.0.1:1). Prova RED→GREEN: sem migration.sql, 1 passa / 5 falham; com os arquivos, 6/6 passam. Com `npm ci --ignore-scripts`, `npx prisma validate` aprovou e a suíte completa `node --test` passou 16/16 (incluindo os testes pré-existentes de schema e degraded, que falhavam antes só por node_modules ausente). A migration NÃO foi marcada como aplicada nem executada em PostgreSQL real.
+Gerada `prisma/migrations/20261008_initial/migration.sql` com o diff canônico do schema (revisado manualmente: enums Status/Prioridade; tabelas Usuario, Categoria, Chamado, Solucao, Tag e _ChamadoToTag com PKs; 1:1 via UNIQUE em Solucao.chamadoId; uniques de email/nome; índices de Chamado, Solucao e da tabela de junção; FKs com RESTRICT/CASCADE e ON UPDATE CASCADE conforme o schema) e `migration_lock.toml` com provider postgresql. Criado `test/migration.test.js` (ESM) que valida integridade do SQL/lock offline e compara o arquivo, trimado, com o diff canônico regenerado na hora usando DATABASE_URL sintética (localhost:1). Prova RED→GREEN: sem migration.sql, 1 passa / 5 falham; com os arquivos, 6/6 passam. Com `npm ci --ignore-scripts`, `npx prisma validate` aprovou e a suíte completa `node --test` passou 16/16 (incluindo os testes pré-existentes de schema e degraded, que falhavam antes só por node_modules ausente). A migration NÃO foi marcada como aplicada nem executada em PostgreSQL real.
 
 **Verificação posterior de Mamdouh (Hermes Agent, gpt-6-sol):**
 O PR #8 incluiu CI sintético isolado, com revisão independente da proteção de volumes/contêiner/porta e correção do uso da senha gerada antes do push. No run 37853576630 do head `91d06beb7ded5ce4ccacea452a819d0fd77451d2`, a migration inicial foi aplicada duas vezes em bancos vazios efêmeros; passaram as 16 verificações locais, as operações Prisma de criação/leitura com relações, restrições de FK e unicidade, persistência após `down`/`up` e reconstrução após remoção do volume sintético. O log do job confirma a remoção final do volume criado. Isso não equivale à execução no computador dos integrantes.
@@ -292,7 +292,7 @@ Continuar as tarefas de Mamdouh em incrementos pequenos com Pi: implementar a Et
 Etapa 8 do PLANO.md — Full-Text Search PostgreSQL (português) via migration Prisma com índice GIN de expressão, verificação offline e smoke real delegado ao CI, sem dados reais, segredos nem banco local.
 
 **Resultado:**
-Criada a migration `prisma/migrations/20261008b_full_text_search/migration.sql` com `CREATE INDEX "Chamado_fts_idx" ON "Chamado" USING GIN (to_tsvector('portuguese', coalesce("titulo", '') || ' ' || coalesce("descricao", '')))`, exatamente a expressão do `WHERE` de `src/services/search.service.js` (sem nova coluna no schema; migration inicial intocada). Desvio consciente e documentado: o nome sugerido no pedido (`20261008_full_text_search`) ordena lexicograficamente ANTES de `20261008_initial` no Prisma Migrate, e o índice falharia por tabela inexistente; o sufixo `b` garante aplicação após a migration inicial. Criado `test/fts.test.js` (offline): existência da migration, ordem lexicográfica de aplicação, índice GIN na tabela Chamado, equivalência normalizada (espaços/aspas/alias) entre a expressão do índice e o `WHERE` real extraído do serviço, e consulta existente parametrizada com limite. Prova RED→GREEN: sem a migration, 3/4 testes falham; com ela, 4/4 passam. Criado `scripts/ci/fts-check.mjs` (modos `data` e `index`), restrito por guarda ao banco sintético de CI (127.0.0.1:5432/smarthelp_ci no GitHub Actions): `data` semeia 5.000 chamados sintéticos em lotes de 500 via `createMany` (usuário/categoria reutilizáveis, sem e-mail real), executa a função real `searchService.buscar` parametrizada e valida multi-termo, rank título>descrição (setweight A/B), termo ausente→zero resultados, limite explícito e teto de 50, índice no `pg_catalog` (`indisvalid`/GIN) e `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` com termo seletivo relatando plano, uso do GIN e tempo observado exclusivamente no CI sintético — sem limiares dependentes de máquina nem extrapolação para produção; `index` verifica o índice recriado após rebuild com volume vazio, sem re-semeadura. `scripts/ci/migration-smoke.sh` teve hook mínimo condicional: `fts-check.mjs data` após o primeiro CRUD e `index` após o rebuild final; sem execução de FTS por padrão e guardas/limpeza preservados. Novo workflow `.github/workflows/fts-smoke.yml` (runner GitHub-hosted Node 22, `npm ci`, `prisma generate` com URL sintética 127.0.0.1:1, `npm test`, e `SMARTHELP_FTS_CHECK=1 bash scripts/ci/migration-smoke.sh`), disparo por paths, timeout 15 min. Verificação local executada: `npm ci --ignore-scripts`, `prisma generate` com DATABASE_URL sintética, `node --test test/fts.test.js` (RED 1 passa/3 falham; GREEN 4/4), suíte completa `node --test test/*.test.js` 20/20, `bash -n scripts/ci/migration-smoke.sh`, `node --check scripts/ci/fts-check.mjs`, `git diff --check`. **LOCALMENTE APENAS OS TESTES OFFLINE RODARAM**; PostgreSQL, Docker, a migration aplicada e a semeadura de 5.000 registros NÃO rodaram localmente — só poderão ser confirmados no CI.
+Criada a migration `prisma/migrations/20261008b_full_text_search/migration.sql` com `CREATE INDEX "Chamado_fts_idx" ON "Chamado" USING GIN (to_tsvector('portuguese', coalesce("titulo", '') || ' ' || coalesce("descricao", '')))`, exatamente a expressão do `WHERE` de `src/services/search.service.js` (sem nova coluna no schema; migration inicial intocada). Desvio consciente e documentado: o nome sugerido no pedido (`20261008_full_text_search`) ordena lexicograficamente ANTES de `20261008_initial` no Prisma Migrate, e o índice falharia por tabela inexistente; o sufixo `b` garante aplicação após a migration inicial. Criado `test/fts.test.js` (offline): existência da migration, ordem lexicográfica de aplicação, índice GIN na tabela Chamado, equivalência normalizada (espaços/aspas/alias) entre a expressão do índice e o `WHERE` real extraído do serviço, e consulta existente parametrizada com limite. Prova RED→GREEN: sem a migration, 3/4 testes falham; com ela, 4/4 passam. Criado `scripts/ci/fts-check.mjs` (modos `data` e `index`), restrito por guarda ao banco sintético de CI (localhost:5432/smarthelp_ci no GitHub Actions): `data` semeia 5.000 chamados sintéticos em lotes de 500 via `createMany` (usuário/categoria reutilizáveis, sem e-mail real), executa a função real `searchService.buscar` parametrizada e valida multi-termo, rank título>descrição (setweight A/B), termo ausente→zero resultados, limite explícito e teto de 50, índice no `pg_catalog` (`indisvalid`/GIN) e `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` com termo seletivo relatando plano, uso do GIN e tempo observado exclusivamente no CI sintético — sem limiares dependentes de máquina nem extrapolação para produção; `index` verifica o índice recriado após rebuild com volume vazio, sem re-semeadura. `scripts/ci/migration-smoke.sh` teve hook mínimo condicional: `fts-check.mjs data` após o primeiro CRUD e `index` após o rebuild final; sem execução de FTS por padrão e guardas/limpeza preservados. Novo workflow `.github/workflows/fts-smoke.yml` (runner GitHub-hosted Node 22, `npm ci`, `prisma generate` com URL sintética localhost:1, `npm test`, e `SMARTHELP_FTS_CHECK=1 bash scripts/ci/migration-smoke.sh`), disparo por paths, timeout 15 min. Verificação local executada: `npm ci --ignore-scripts`, `prisma generate` com DATABASE_URL sintética, `node --test test/fts.test.js` (RED 1 passa/3 falham; GREEN 4/4), suíte completa `node --test test/*.test.js` 20/20, `bash -n scripts/ci/migration-smoke.sh`, `node --check scripts/ci/fts-check.mjs`, `git diff --check`. **LOCALMENTE APENAS OS TESTES OFFLINE RODARAM**; PostgreSQL, Docker, a migration aplicada e a semeadura de 5.000 registros NÃO rodaram localmente — só poderão ser confirmados no CI.
 
 **Verificação posterior de Mamdouh (Hermes Agent, gpt-6-sol):**
 O primeiro CI do PR #9 (run 37854829334) falhou porque `fts-check.mjs` importava o serviço com caminho relativo errado; a falha ficou coberta por novo teste RED→GREEN e o caminho foi corrigido. No head `1b86424080dae25ce78a1297438a98de65158bd5`, o run 37855027555 passou com 21/21 testes, aplicação das duas migrations, 5.000 chamados sintéticos, título com rank maior que descrição, busca multi-termo, limites, índice GIN usado pelo plano (Bitmap Index Scan; 0,756 ms observados **somente** no CI), índice recriado no banco vazio e remoção final do volume efêmero. Uma revisão Pi de leitura não encontrou bloqueios estáticos adicionais; o resultado do CI é a prova de execução, não o relato da revisão.
@@ -337,7 +337,7 @@ Implementar somente o smoke HTTP sintético de integração da API Express real 
 Verificar por HTTP a app real (`src/app.js`) contra o banco sintético semeado pelo FTS check: `/health` 200, listagens, POST de chamado com tag, GET por ID, PATCH resolver com responsável sintético, `/api/busca?q=impressora%20rede&limite=5` sobre dados FTS reais, q vazio → 400 e ID inexistente → 404, com persistência confirmada via Prisma.
 
 **Resultado:**
-Criados `scripts/ci/api-smoke.mjs` (guardas `GITHUB_ACTIONS`/`RUNNER_ENVIRONMENT=github-hosted` e `DATABASE_URL` restrito a 127.0.0.1:5432/smarthelp_ci schema public; servidor efêmero em 127.0.0.1 fechado em `finally`; sem asserções de tempo), gancho em `scripts/ci/migration-smoke.sh` que roda o smoke só com `SMARTHELP_API_CHECK=1` e exige `SMARTHELP_FTS_CHECK=1`, após o seed de 5k e antes do `down`/rebuild, e workflow `.github/workflows/api-smoke.yml` (ubuntu-latest, Node 22, `npm ci`, `prisma generate` com URL sintética, `npm test`, migração + FTS + API). TDD offline RED→GREEN em `test/api-smoke.test.js`: 6/6 falhas antes da implementação e 6/6 aprovados depois. Localmente rodaram somente verificações offline (`node --check`, `bash -n`, suíte `node --test`); o smoke com PostgreSQL e a execução da API precisam de CI.
+Criados `scripts/ci/api-smoke.mjs` (guardas `GITHUB_ACTIONS`/`RUNNER_ENVIRONMENT=github-hosted` e `DATABASE_URL` restrito a localhost:5432/smarthelp_ci schema public; servidor efêmero em localhost fechado em `finally`; sem asserções de tempo), gancho em `scripts/ci/migration-smoke.sh` que roda o smoke só com `SMARTHELP_API_CHECK=1` e exige `SMARTHELP_FTS_CHECK=1`, após o seed de 5k e antes do `down`/rebuild, e workflow `.github/workflows/api-smoke.yml` (ubuntu-latest, Node 22, `npm ci`, `prisma generate` com URL sintética, `npm test`, migração + FTS + API). TDD offline RED→GREEN em `test/api-smoke.test.js`: 6/6 falhas antes da implementação e 6/6 aprovados depois. Localmente rodaram somente verificações offline (`node --check`, `bash -n`, suíte `node --test`); o smoke com PostgreSQL e a execução da API precisam de CI.
 
 **Pendências:**
 Execução do smoke HTTP com banco real apenas via CI (workflow dedicado); verificação do seeder real de milhares de registros (tarefa de Eberson) e teste cruzado nas máquinas da dupla continuam pendentes. Nenhuma prova de execução local em Docker é afirmada neste registro.
@@ -401,72 +401,120 @@ Execução do `npm run db:seed` com o banco PostgreSQL ativo na infraestrutura D
 **Resultado:** Painel responsivo com indicadores, gráficos, filtro e busca; página de integração simulada que envia um chamado à API. Foram utilizados dados sintéticos.
 **Pendências:** Autenticação e autorização não implementadas; o protótipo não deve ser exposto publicamente.
 
-## 24 — Agregação nativa no PostgreSQL para `/api/estatisticas`
+## 24 — Diagnóstico e plano acadêmico de evolução (PR #17)
 
-**Responsável:** Eberson Carneiro (@Mudoviskyy)  
-**Ferramenta:** Antigravity IDE  
-**Modelo:** Gemini 4 Hydrogen  
-**Data:** 03/12/2026  
+**Responsável:** Mamdouh Alsaudi (assistência registrada no plano; participação de Eberson nesta atividade não presumida)
+**Ferramenta:** Hermes Agent
+**Modelo:** GPT-6.1 Terra
+**Data:** não informada nas evidências locais consultadas
+**PR:** [#17 — plano de evolução](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/pull/17)
+**Prompt reconstruído:**
 
-**Prompt:**  
-Aplicar o item 3 das melhorias (agregação nativa no PostgreSQL para `/api/estatisticas`) e explicar o impacto no sistema, registrando as conversas/prompts em arquivo de log e realizando commit da feature.
+> **Reconstrução técnica posterior, elaborada a partir dos documentos versionados e dos resultados registrados; não é transcrição literal do prompt original.**
+>
+> Você está trabalhando no SmartHelp, aplicação acadêmica de Helpdesk com backend Node.js/Express, Prisma ORM e PostgreSQL. Faça primeiro um diagnóstico do estado existente na base `0f21fe87c8485d15dd3326179d89fff9fbabe4fc`, registrada em `docs/PLANO-EVOLUCAO-2026-12.md`; não trate funcionalidades já presentes como novas e não afirme que testes foram executados se não os executar. Prepare uma proposta de evolução para a entrega acadêmica que explique, para cada oportunidade, o contexto, o motivo, a alteração sugerida e a evidência que deverá ser coletada. Considere consultas/índices, filtros e paginação, validação, dashboard, testes e benchmark, distinguindo claramente constatações de código, propostas e resultados medidos.
+>
+> Organize o trabalho em etapas pequenas e verificáveis, com critérios de conclusão, dependências, plano de teste em ambiente isolado e colaboração Git por branches e PRs. Preserve as funcionalidades existentes e os dados: qualquer benchmark destrutivo deve usar somente PostgreSQL descartável e dados sintéticos. Não inclua credenciais, URLs privadas, dados pessoais desnecessários nem instruções para apagar dados compartilhados. Não invente autoria, participação do colega, prompts literais, medições ou aprovação do professor. Registre limitações e itens ainda pendentes; a data de entrega informada é 07/12, com envio do link somente nesse dia, sem enviar e-mail.
 
-**Resultado:**  
-- `src/services/analytics.service.js`: adicionadas `buildEmptySeries`, `buildStatisticsFromAggregates` e `getEstatisticas` executando `prisma.chamado.groupBy` (`status` e `prioridade`) e `$queryRaw` com `DATE_TRUNC('day', "criadoEm")` e `COUNT(*)` na janela dos últimos 14 dias em paralelo via `Promise.all`, preservando o contrato JSON original.
-- `src/app.js`: rota `GET /api/estatisticas` atualizada para usar `getEstatisticas()`.
-- `test/analytics.test.js`: adicionados testes de equivalência de contrato e de verificação de que `findMany` não é mais chamado.
-- `docs/PROMPTS_LOG.md`: criado e atualizado com os registros das solicitações e respostas.
-- `npm test`: 49 aprovados, 0 falhas, 1 skip (Compose sem daemon Docker local).
+**Resultado confirmado:** `docs/PLANO-EVOLUCAO-2026-12.md` registra o diagnóstico e a proposta como planejamento ainda não implementado/aprovado. Inclui estado anterior, etapas, fluxo Git e critérios de evidência. `docs/EVOLUCAO.md` referencia o PR #17 e o plano.
+**Limitações:** proposta não comprova implementação das etapas nem participação dos dois integrantes. O prompt é reconstruído a partir dos documentos, não transcrito.
 
-**Pendências:**  
-Medição comparativa antes/depois (`EXPLAIN ANALYZE`) em ambiente com Docker/PostgreSQL ativo.
+## 25 — Baseline SQL e EXPLAIN (PR #18)
 
----
+**Responsável:** Mamdouh Alsaudi (conforme documentação de benchmark)
+**Ferramenta:** Pi coding agent
+**Provider:** openai-codex
+**Modelo:** gpt-6-luna
+**Data:** não informada nas evidências locais consultadas
+**PR:** [#18 — diagnóstico SQL](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/pull/18)
+**Prompt reconstruído:**
 
-## 25 — Paginação determinística, metadados e filtro por período na listagem
+> **Reconstrução técnica posterior, elaborada a partir dos documentos versionados e dos resultados registrados; não é transcrição literal do prompt original.**
+>
+> No SmartHelp (Node.js/Express, Prisma e PostgreSQL), prepare um baseline de diagnóstico SQL para as consultas de listagem e dashboard que já existem. Inspecione o código antes de escolher as consultas e não reimplemente rotas ou funcionalidades. Crie um gerador determinístico de SQL fixo com `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` para os casos documentados; não aceite argumentos de entrada nem interpolação de valores fornecidos por usuário.
+>
+> Documente precisamente o que cada consulta mede e o que exclui. Separe o microbenchmark da tabela base da medição de endpoint: não atribua ao endpoint tempos de SELECT que excluem relações, aplicação e rede. Marque agregação exploratória como não equivalente ao dashboard completo, sem alegar speedup. Explique que `EXPLAIN ANALYZE` executa consultas e só pode ser usado em PostgreSQL descartável e isolado, com massa sintética, após confirmação do alvo. Não conecte, semeie, migre, limpe nem modifique banco nesta tarefa; não registre URLs, credenciais ou planos privados. Inclua em `docs/BENCHMARK-EVOLUCAO.md` um procedimento futuro reproduzível, limitações e testes locais de geração/rejeição de argumentos. Não invente resultados antes/depois.
 
-**Responsável:** Eberson Carneiro (@Mudoviskyy)  
-**Ferramenta:** Antigravity IDE  
-**Modelo:** Gemini 4 Hydrogen  
-**Data:** 04/12/2026  
+**Resultado confirmado:** `docs/BENCHMARK-EVOLUCAO.md` descreve `scripts/benchmark/sql.js`, três consultas e seus limites. Registra uma execução controlada em PostgreSQL 16.15 descartável com migrations e 5.000 chamados sintéticos, confirmando execução, mas não comparação antes/depois nem desempenho do endpoint. `docs/EVOLUCAO.md` referencia o PR #18 e a metodologia.
+**Limitações:** os tempos do microbenchmark não representam endpoint; agregação exploratória não equivale ao dashboard; não há comparação de desempenho antes/depois neste baseline. O prompt é uma reconstrução baseada na documentação versionada.
 
-**Prompt:**  
-Aplicar o item 2 das melhorias (paginação determinística, metadados de paginação e filtro por período/múltiplas tags na listagem de chamados), explicar como melhora o sistema, registrar no log e enviar ao Git.
+## 26 — Índice composto e medição (PR #19)
 
-**Resultado:**  
-- `src/services/chamados.service.js`: extraído `buildListarQuery` com critério secundário `{ id: 'asc' }`, validação HTTP 400 para paginação/IDs/datas, filtros `dataInicio`/`dataFim` e `tags` múltiplas, além de metadados opcionais (`incluirMeta=true`) via `Promise.all([findMany, count])` mantendo array por padrão.
-- `src/routes/chamados.routes.js`: headers `X-Total-Count` e `X-Total-Pages` emitidos quando há paginação com metadados.
-- `test/pagination-filters.test.js`: 5 novos testes cobrindo desempate, validação 400, filtros por período/tags e retrocompatibilidade.
-- `docs/PROMPTS_LOG.md`: adicionado Registro 03.
-- `npm test`: 54 aprovados, 0 falhas, 1 skip (Compose sem daemon Docker local).
+**Responsável:** Mamdouh Alsaudi (conforme `docs/INDICE-LISTAGEM.md`)
+**Ferramenta:** Pi coding agent
+**Provider:** openai-codex
+**Modelo:** gpt-6-luna
+**Data:** não informada nas evidências locais consultadas
+**PR:** [#19 — índice composto](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/pull/19)
+**Prompt reconstruído:**
 
-**Pendências:**  
-Validação ponta a ponta com PostgreSQL ativo em ambiente Docker.
+> **Reconstrução técnica posterior, elaborada a partir dos documentos versionados e dos resultados registrados; não é transcrição literal do prompt original.**
+>
+> No SmartHelp (Node.js/Express, Prisma e PostgreSQL), avalie somente a listagem existente que filtra chamados por status e ordena por `criadoEm`. Não presuma que um novo índice é benéfico: use os planos e a consulta reais para justificar a decisão, evitando duplicar ou remover índices sem evidência. Se a hipótese for sustentada, acrescente o índice composto `Chamado_status_criadoEm_idx` (`status`, `criadoEm`) ao schema Prisma e por migration incremental, sem reescrever migrations anteriores nem alterar validação, filtros, paginação ou funcionalidades adjacentes.
+>
+> Compare antes/depois no mesmo PostgreSQL descartável, com dados exclusivamente sintéticos, mesma consulta e parâmetros, cache/aquecimento e repetições documentados. Confira igualdade das linhas, planos, mediana do tempo de execução e tamanho do índice. Não force o plano, não generalize o resultado local para endpoint ou produção e declare que custo de escrita não foi medido, se for o caso. Proteja dados existentes: não execute benchmark destrutivo em banco de desenvolvimento, demo, produção ou compartilhado. Inclua testes da migration/schema e documentação de metodologia e limitações; não invente medições, nem faça commit ou push sem solicitação.
 
----
+**Resultado confirmado:** `docs/INDICE-LISTAGEM.md` documenta o índice, migration incremental e microbenchmark em PostgreSQL 16.15 com 50.000 chamados sintéticos. Para a consulta SQL isolada, reporta medianas de 0,216 ms antes e 0,101 ms depois, 515 linhas `ABERTO`, três aquecimentos e 11 medições, linhas retornadas idênticas e índice de 1.589.248 bytes. O JSON de resultados é [`INDICE-LISTAGEM-RESULTADOS.json`](docs/INDICE-LISTAGEM-RESULTADOS.json). `docs/EVOLUCAO.md` liga os resultados ao PR #19.
+**Limitações:** microbenchmark SQL, não endpoint/API; amostra local sintética, sem garantia universal; custo de escrita não medido; migration ainda precisava ser aplicada no ambiente da dupla segundo a documentação. O prompt é uma reconstrução baseada nas evidências versionadas.
 
-## 26 — Documentação interativa OpenAPI 3.0 (`/docs`) e relatório de evolução
+## 27 — Agregação do dashboard e CI PostgreSQL (PR #20)
 
-**Responsável:** Eberson Carneiro (@Mudoviskyy)  
-**Ferramenta:** Antigravity IDE  
-**Modelo:** Gemini 4 Hydrogen  
-**Data:** 07/12/2026  
+**Responsável:** Mamdouh Alsaudi (conforme `docs/DASHBOARD-EVOLUCAO.md`)
+**Ferramenta:** Pi coding agent
+**Provider:** openai-codex
+**Modelo:** gpt-6-luna
+**Data:** não informada nas evidências locais consultadas
+**PR:** [#20 — agregação do dashboard](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/pull/20)
+**Prompt reconstruído:**
 
-**Prompt:**  
-Implementar o item 5 das melhorias (especificação OpenAPI 3.0, interface `/docs` e relatório `docs/EVOLUCAO.md`), explicar o impacto no sistema, registrar nos logs e enviar ao Git.
+> **Reconstrução técnica posterior, elaborada a partir dos documentos versionados e dos resultados registrados; não é transcrição literal do prompt original.**
+>
+> No SmartHelp (Node.js/Express, Prisma e PostgreSQL), investigue o endpoint `GET /api/estatisticas` e o dashboard existente. O comportamento de referência calcula total de chamados, contagens por status e prioridade e série dos últimos 14 dias; preserve formato da resposta, zeros e semântica temporal. Só substitua a leitura de todas as linhas e agregação em JavaScript por uma consulta agregada PostgreSQL se os resultados forem equivalentes e a redução de trabalho/transferência for demonstrável. Trate explicitamente a convenção UTC de `criadoEm` e a precisão das contagens.
+>
+> Cubra tabela vazia, limites UTC, dados anteriores/futuros à janela e volume sintético representativo; compare os valores com a implementação de referência. Faça medição local isolada com PostgreSQL descartável, mesmas condições, aquecimentos e repetições, distinguindo consulta + processamento Prisma/Node de latência HTTP, rede ou concorrência. Inclua teste PostgreSQL opcional com guardas que recuse alvos não locais/inadequados, dados sintéticos e rollback; CI PostgreSQL não deve ser ignorado quando a evidência confirmar execução. Nunca use banco real compartilhado, credenciais ou dados pessoais. Atualize documentação com números e limites realmente observados, sem prometer ganho universal.
 
-**Resultado:**  
-- `docs/openapi.json`: especificação OpenAPI 3.0.3 cobrindo todas as rotas, filtros, paginação e códigos HTTP (`200`, `201`, `400`, `404`, `409`, `503`).
-- `src/app.js`: servindo `GET /openapi.json` e `GET /docs` (Swagger UI), com referência na rota raiz `/`.
-- `docs/EVOLUCAO.md`: documento consolidado de evolução conforme o modelo do `docs/PLANO-EVOLUCAO-2026-12.md`.
-- `test/openapi.test.js`: 3 novos testes HTTP validando `/openapi.json`, `/docs` e `/`.
-- `docs/PROMPTS_LOG.md`: adicionado Registro 04.
-- `npm test`: 57 aprovados, 0 falhas, 1 skip (Compose sem daemon Docker local).
+**Resultado confirmado:** `docs/DASHBOARD-EVOLUCAO.md` documenta agregação em uma consulta PostgreSQL e equivalência com `summarizeTickets` para casos vazios, limites UTC, datas fora da janela e 50.005 chamados sintéticos. A medição local via Prisma (três aquecimentos/cinco medições) reporta medianas de 202,45 ms para buscar/resumir linhas e 26,33 ms para agregado. O run [47169612896](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/actions/runs/47169612896) registra teste PostgreSQL: 1 aprovado, 0 ignorados. `docs/EVOLUCAO.md` referencia o PR #20.
+**Limitações:** medição inclui consultas e processamento Node, não HTTP, rede externa ou concorrência; amostra sintética de uma máquina; impacto em escrita não medido; sem garantia universal. A checagem manual descrita cobre somente cartões, não gráficos, responsividade ou interações. O prompt é uma reconstrução baseada nos documentos versionados.
 
-**Pendências:**  
-Abrir Pull Request de `feat/melhorias-smarthelp` para `MamdouhAlsaodi/Smart-Help_Banco_de-Dados2` (`main`).
+## 28 — Consolidação documental e atualização do registro de IA (PRs #21–#22)
 
----
+**Responsável:** Mamdouh Alsaudi (conforme contexto documental desta atualização; autoria individual dos PRs não verificada nesta execução)
+**Ferramenta:** Pi coding agent
+**Provider:** openai-codex
+**Modelo:** gpt-6-luna
+**Data:** não informada nas evidências locais consultadas
+**PRs referenciados:** [#21 — documentação de evolução](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/pull/21); [#22 — README/dashboard](https://github.com/MamdouhAlsaodi/Smart-Help_Banco_de-Dados2/pull/22)
+**Prompt reconstruído:**
+
+> **Reconstrução técnica posterior, elaborada a partir dos documentos versionados e dos resultados registrados; não é transcrição literal do prompt original.**
+>
+> No SmartHelp (Node.js/Express, Prisma e PostgreSQL), consolide a evolução acadêmica apoiando-se somente em mudanças e evidências já existentes para diagnóstico SQL, índice composto e agregação de dashboard. Atualize `docs/EVOLUCAO.md`, `README.md` e `docs/DASHBOARD-EVOLUCAO.md` para explicar o problema, motivo, solução, PR/arquivos, testes, medição, método e limitações. Mantenha consistentes as descrições do dashboard, endpoints e instruções de demonstração com o comportamento realmente implementado; não atribua a esta fase funcionalidades que já existiam nem declare screenshots, testes ou revisão que não estejam documentados.
+>
+> Preserve o histórico anterior do IA_LOG. Registre prompts como reconstruções técnicas posteriores explicitamente identificadas, nunca como transcrições literais; não alegue que foram enviados exatamente na forma publicada. Diferencie assistentes e modelos realmente registrados (Hermes Agent GPT-6.1 Terra para o plano; Pi GPT-6-Luna para baseline, índice, dashboard e esta atualização). Documente apenas resultados confirmados e associe links exatos a PRs e evidências disponíveis. Não invente contribuição de Eberson, autoria, revisão humana, evidências, datas ou resultados. Proteja segredos e dados pessoais. A entrega do link ao professor ocorre somente em 07/12; não envie e-mail. Faça alterações documentais estritamente dentro do escopo autorizado.
+
+**Resultado confirmado:** Os PRs #21 e #22 foram integrados ao `main`. `docs/EVOLUCAO.md` reúne o contexto, as mudanças e as evidências; o README e `docs/DASHBOARD-EVOLUCAO.md` descrevem o dashboard atualizado e suas limitações. Este registro acrescenta prompts reconstruídos para as etapas #17–#22, preservando a distinção entre a reconstrução e a forma original dos pedidos.
+**Limitações e revisão:** Os resultados permanecem limitados às evidências citadas; esta documentação não afirma revisão humana da dupla. A redação desta atualização contou com Pi, provider openai-codex e modelo gpt-6-luna, além de revisão e integração pelo assistente coordenador.
+
+## 29 — Integração da entrega PR #24 com a base main
+
+**Responsável registrado no PR:** Eberson Carneiro (@Mudoviskyy), para as alterações originárias do PR #24; esta resolução de merge não altera nem reatribui essa autoria.
+**Ferramenta desta integração:** Pi coding agent, a pedido do usuário.
+**Modelo:** não registrado neste log.
+**Prompt desta integração:** instrução de integrar PR #24 sobre a base main no worktree isolado, preservar histórico, usar TDD nas correções, não acessar banco real e não finalizar o merge.
+**Resultado desta integração:** mantidos os registros de origem dos PRs #20–#22 e adicionados abaixo os registros descritivos do PR #24 para estatísticas, paginação e OpenAPI. A nova correção de enum/data será registrada no relatório do worker, não como atividade anterior de Eberson.
+**Pendências:** nenhuma afirmação de execução de teste ou revisão atribuída ao autor do PR por esta entrada.
+
+### Registro histórico PR #24 — agregação do dashboard
+
+O log originário do PR registra Eberson Carneiro, Antigravity IDE, Gemini 4 Hydrogen e data 03/12/2026. Relata agregação por status/prioridade e série diária, chamada de rota atualizada e testes unitários; reporta 49 aprovados, 0 falhas e 1 skip. A medição comparativa estava pendente naquele registro. Este é um resumo histórico do registro original, não uma confirmação independente desta integração.
+
+### Registro histórico PR #24 — paginação e filtros
+
+O log originário registra Eberson Carneiro, Antigravity IDE, Gemini 4 Hydrogen e data 04/12/2026. Relata paginação determinística, metadados opcionais, filtros de período/tags e validação HTTP 400; reporta 54 aprovados, 0 falhas e 1 skip. Validação ponta a ponta com PostgreSQL estava pendente naquele registro. O filtro de enum e a validação estrita de datas foram acrescentados nesta integração e não são atribuídos ao registro original.
+
+### Registro histórico PR #24 — OpenAPI e documentação
+
+O log originário registra Eberson Carneiro, Antigravity IDE, Gemini 4 Hydrogen e data 07/12/2026. Relata especificação OpenAPI 3.0.3, `/docs`, `/openapi.json` e testes HTTP; reporta 57 aprovados, 0 falhas e 1 skip, com PR ainda pendente naquele registro. Esta integração ajusta documentação para refletir autenticação ausente e respostas observáveis.
 
 ## Próximos registros
 

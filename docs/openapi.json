@@ -3,7 +3,7 @@
   "info": {
     "title": "SmartHelp API — Banco de Dados II",
     "version": "1.1.0",
-    "description": "API REST de Helpdesk corporativo focada em modelagem relacional PostgreSQL, Prisma ORM, agregações nativas e recuperação de informações com Full-Text Search (GIN)."
+    "description": "API REST de Helpdesk acadêmica. Não há autenticação ou autorização implementadas: operações de escrita (POST, PUT e PATCH) estão sem proteção de aplicação. Não exponha publicamente nem envie dados sensíveis."
   },
   "servers": [
     {
@@ -42,7 +42,7 @@
       "get": {
         "tags": ["Estatísticas"],
         "summary": "Totais por status, prioridade e série diária (14 dias)",
-        "description": "Executa agregações diretamente no PostgreSQL (GROUP BY e DATE_TRUNC) mantendo contrato JSON compatível com o painel.",
+        "description": "Executa uma consulta agregada no PostgreSQL; a série contém os últimos 14 dias UTC e os totais gerais abrangem todos os chamados.",
         "responses": {
           "200": {
             "description": "Estatísticas agregadas",
@@ -52,6 +52,7 @@
               }
             }
           },
+          "500": { "description": "Erro interno não classificado" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -78,6 +79,7 @@
         "responses": {
           "200": { "description": "Lista de chamados ou objeto paginado com metadados" },
           "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno não classificado" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       },
@@ -95,6 +97,7 @@
         "responses": {
           "201": { "description": "Chamado criado" },
           "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno ou falha de persistência não classificada" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -109,6 +112,7 @@
         "responses": {
           "200": { "description": "Chamado encontrado" },
           "404": { "$ref": "#/components/responses/NaoEncontrado" },
+          "500": { "description": "Erro interno não classificado" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       },
@@ -130,7 +134,7 @@
           "200": { "description": "Chamado atualizado" },
           "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
           "404": { "$ref": "#/components/responses/NaoEncontrado" },
-          "409": { "description": "Conflito de transição de estado" },
+          "500": { "description": "Erro interno ou falha de persistência não classificada" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -153,6 +157,7 @@
         "responses": {
           "200": { "description": "Chamado resolvido com solução vinculada" },
           "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno ou falha de persistência não classificada" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -168,6 +173,7 @@
         "responses": {
           "200": { "description": "Resultados ranqueados por relevância (ts_rank)" },
           "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno não classificado" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -178,6 +184,7 @@
         "summary": "Listar categorias com contagem de chamados",
         "responses": {
           "200": { "description": "Lista de categorias" },
+          "500": { "description": "Erro interno não classificado" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -188,6 +195,7 @@
         "summary": "Listar usuários cadastrados",
         "responses": {
           "200": { "description": "Lista de usuários" },
+          "500": { "description": "Erro interno não classificado" },
           "503": { "$ref": "#/components/responses/BancoIndisponivel" }
         }
       }
@@ -269,7 +277,8 @@
       "Erro": {
         "type": "object",
         "properties": {
-          "erro": { "type": "string" }
+          "erro": { "type": "string" },
+          "error": { "type": "string" }
         }
       }
     },

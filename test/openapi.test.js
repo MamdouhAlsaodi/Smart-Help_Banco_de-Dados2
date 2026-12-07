@@ -23,6 +23,9 @@ test('GET /openapi.json retorna especificação OpenAPI 3.0.3 com rotas principa
   const spec = await res.json();
   assert.equal(spec.openapi, '3.0.3');
   assert.ok(spec.info?.title?.includes('SmartHelp'));
+  assert.match(spec.info.description, /não há autenticação ou autorização/i);
+  assert.ok(spec.paths['/api/chamados'].post.responses['500']);
+  assert.equal(spec.paths['/api/chamados/{id}'].put.responses['409'], undefined);
 
   for (const rota of [
     '/health',
@@ -45,6 +48,13 @@ test('GET /docs retorna interface HTML apontando para /openapi.json', async () =
   const html = await res.text();
   assert.match(html, /\/openapi\.json/);
   assert.match(html, /swagger-ui/i);
+});
+
+test('GET /api/chamados rejeita filtros inválidos com HTTP 400', async () => {
+  for (const query of ['status=INVALIDO', 'prioridade=INVALIDA', 'dataInicio=2026-02-30']) {
+    const res = await fetch(`${base}/api/chamados?${query}`);
+    assert.equal(res.status, 400, query);
+  }
 });
 
 test('GET / referencia /docs e /openapi.json', async () => {

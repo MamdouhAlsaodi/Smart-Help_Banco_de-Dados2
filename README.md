@@ -17,61 +17,68 @@ Registrar chamados de suporte com usuários, categorias, prioridades, tags e sol
 
 ## Estado e execução
 
-**Implementado:** Compose PostgreSQL/pgAdmin, modelo Prisma/DER, duas migrations (tabelas e índice GIN de Full-Text Search) e base da API. No CI isolado, PostgreSQL/pgAdmin e persistência passaram (run 37852630617); as migrations reconstruíram um banco vazio (run 37853729957); e a busca real do serviço foi exercitada com 5.000 chamados **sintéticos** (run 37855027555). Nenhum desses runs substitui o teste local/cross-machine da dupla. O seeder `src/seed.js` ainda está vazio e `src/demo.js` não existe; `npm run db:seed` e `npm run demo` **não estão prontos**. A busca HTTP e os fluxos da API ainda exigem testes de integração no ambiente dos integrantes.
+**Implementado:** Compose PostgreSQL/pgAdmin, modelo Prisma/DER, quatro migrations (schema inicial, índice GIN de Full-Text Search, status `FECHADO` e índice composto de status/data), API CRUD e busca, demonstração CLI (`src/demo.js`) e painel. `GET /api/estatisticas` calcula os agregados do dashboard no PostgreSQL. O seeder `src/seed.js` contém implementação; não foi auditado para segurança neste documento, portanto não presuma que seja seguro nem o execute sem revisão. As evidências e limitações da evolução do dashboard estão em [docs/DASHBOARD-EVOLUCAO.md](docs/DASHBOARD-EVOLUCAO.md). A cadeia de migrations e os testes de dashboard foram exercitados em CI/bancos descartáveis; isso não substitui validação no ambiente de cada integrante.
 
-**Pré-requisitos:** Node.js 22–24, npm, Docker Engine e Docker Compose v2 com daemon acessível. Não coloque senhas no Git; o `.env` é local e ignorado.
+**Segurança e ambiente:** não coloque senhas no Git. `.env` é local e ignorado. Use exclusivamente um banco local descartável e dados sintéticos para os comandos abaixo; não aponte para banco de desenvolvimento compartilhado, demonstração ou produção. Nunca use dados pessoais ou credenciais reais.
+
+**Pré-requisitos:** Node.js 22–24, npm, Docker Engine e Docker Compose v2 com daemon acessível. Prepare `.env` a partir do exemplo e configure credenciais descartáveis, exclusivas para o ambiente local e `DATABASE_URL` correspondente. Não compartilhe nem registre esses valores.
 
 ```bash
-cp .env.example .env
-# Edite .env: escolha senhas distintas para POSTGRES_PASSWORD e
-# PGADMIN_DEFAULT_PASSWORD. Preencha DATABASE_URL com o mesmo usuário,
-# senha, banco e porta de POSTGRES_*; codifique caracteres especiais na URL.
+[ -e .env ] || cp .env.example .env
+# Configure credenciais descartáveis e DATABASE_URL para o banco local de teste.
 docker compose up -d
 docker compose ps                  # confira postgres saudável e pgadmin ativo
 npm ci
 npm run prisma:generate
-npm run db:migrate                 # aplica a migration inicial e depois o índice GIN
-npm test                           # testes automatizados (parte offline)
-npm start                          # a API escuta na porta PORT do .env
+npm run db:migrate                 # altera somente o schema do banco descartável configurado
+npm test                           # testes automatizados; alguns testes de banco são opcionais
+npm start
 ```
 
-PostgreSQL: `127.0.0.1:5432` (porta ajustável em `.env`). pgAdmin: `http://127.0.0.1:5050` (porta ajustável). Para cadastrar o servidor no pgAdmin, use host `postgres`, porta `5432`, banco e credenciais `POSTGRES_*` do `.env`. No pgAdmin, confira as tabelas `Usuario`, `Categoria`, `Chamado`, `Solucao`, `Tag`, `_ChamadoToTag` e `_prisma_migrations`; o índice de busca chama-se `Chamado_fts_idx` e está na tabela `Chamado`. Essa inspeção **ainda não foi feita neste host**.
+A API usa a porta `PORT` configurada no `.env`. Para inspeção manual, PostgreSQL fica em `localhost:5432` e pgAdmin em `http://localhost:5050` (portas ajustáveis). No pgAdmin, o host do serviço Compose é `postgres`, porta `5432`; use o banco e as credenciais descartáveis configuradas. As tabelas incluem `Usuario`, `Categoria`, `Chamado`, `Solucao`, `Tag`, `_ChamadoToTag` e `_prisma_migrations`; índices relevantes incluem `Chamado_fts_idx` e `Chamado_status_criadoEm_idx`. Não foi feita inspeção manual neste host.
 
-Com dados cadastrados, experimente a rota já definida; sem dados ela retorna uma lista vazia:
+Com a API em execução e dados **sintéticos** no banco descartável, as rotas de busca e estatísticas podem ser consultadas, por exemplo:
 
 ```bash
-curl --get 'http://127.0.0.1:3000/api/busca' --data-urlencode 'q=senha esquecida' --data-urlencode 'limite=5'
+curl --get 'http://localhost:3000/api/busca' --data-urlencode 'q=senha esquecida' --data-urlencode 'limite=5'
+curl 'http://localhost:3000/api/estatisticas'
 ```
 
-`docker compose down` encerra os serviços **preservando os volumes**. **Não** execute `down -v` sobre um banco que deseja conservar: esse comando elimina seus dados. A remoção/recriação de volume nos workflows acontece exclusivamente em projetos efêmeros com dados sintéticos.
+`docker compose down` encerra os serviços preservando volumes. **Não** execute `down -v` sobre qualquer banco cujos dados queira conservar: esse comando elimina volumes. A remoção/recriação de volumes nos workflows ocorre exclusivamente em projetos efêmeros com dados sintéticos.
 
 Sem banco operacional, `GET /health` responde **503** e não simula registros. Se o Docker local não estiver acessível, o procedimento acima não está validado neste computador; não trate o CI como substituto do teste cruzado.
 
-## Rotas atuais (integração HTTP validada com banco populado: seed 5.000 + CRUD + busca FTS)
+## Rotas atuais
 
 - `GET /health`
-- `GET /api/chamados` — filtros opcionais: `status`, `prioridade`, `categoriaId`, `autorId`, `tag`; paginação `pagina`/`limite` (máx. 100); ordenação `ordenarPor` (`criadoEm`, `atualizadoEm`, `titulo`, `prioridade`, `status`) e `ordem` (`asc`/`desc`)
+- `GET /api/chamados` — filtros opcionais `status`, `prioridade`, `categoriaId`, `autorId`, `tag`/`tags`, `dataInicio`/`dataFim`; paginação `pagina`/`limite` (máx. 100), ordenação determinística e metadados opcionais com `incluirMeta=true`.
 - `GET /api/chamados/:id`
 - `POST /api/chamados`
 - `PUT /api/chamados/:id` — edição de `titulo`, `descricao`, `prioridade`, `categoriaId` e `status` (`ABERTO`, `EM_ATENDIMENTO`, `RESOLVIDO`, `FECHADO`); a reabertura preserva a solução já registrada
 - `PATCH /api/chamados/:id/resolver`
 - `GET /api/busca?q=...`
+- `GET /api/estatisticas` — totais, contagens por status/prioridade e série diária de 14 dias, agregados no PostgreSQL
 - `GET /api/categorias`
 - `GET /api/usuarios`
+- `GET /docs` e `GET /openapi.json` — Swagger UI e especificação OpenAPI 3.0.3.
 
 ## Painel e demonstração de integração
 
-Com a API e um banco com dados sintéticos em execução, acesse `/painel/`. O painel permite alterar a prioridade e o status, registrar solução e reabrir chamados preservando a solução existente. Ele mantém uma solução por chamado, sem histórico de versões. A página `/painel/integracao.html` simula um sistema externo: cada clique envia `POST /api/chamados` e cria um chamado real no banco configurado. Ela requer pelo menos um usuário e uma categoria cadastrados; usa o primeiro de cada lista. A consulta de estatísticas agrega registros no servidor, adequada à demonstração, sem ser otimizada para bases grandes.
+Com a API e um banco descartável contendo dados sintéticos em execução, acesse `/painel/`. O painel permite alterar prioridade/status, registrar solução e reabrir chamados preservando a solução existente. Mantém uma solução por chamado, sem histórico de versões. A página `/painel/integracao.html` simula sistema externo: cada clique envia `POST /api/chamados` e cria registro no banco configurado. Requer pelo menos um usuário e uma categoria e usa o primeiro de cada lista. As evidências e limitações das verificações estão em [docs/DASHBOARD-EVOLUCAO.md](docs/DASHBOARD-EVOLUCAO.md).
 
-O painel é um protótipo acadêmico, sem autenticação nem autorização de aplicação. Não o exponha publicamente nem utilize dados sensíveis. Para criar chamados, o usuário de banco da API precisa da permissão de inserção apropriada; o aplicativo não cria privilégios de banco automaticamente. Uma integração real precisa implementar a chamada à API, autenticação, controle de acesso, validação e tratamento de falhas.
+A API e o painel são protótipos acadêmicos, sem autenticação nem autorização de aplicação; as operações POST, PUT e PATCH não têm proteção de acesso. Não os exponha publicamente nem utilize dados sensíveis. Para criar chamados, o usuário de banco da API precisa da permissão de inserção apropriada; o aplicativo não cria privilégios automaticamente. Uma integração real precisa implementar autenticação, controle de acesso, validação e tratamento de falhas.
 
 ## Documentação
 
-- `PLANO.md` — plano de execução.
-- `PROCESSO.md` — resumo do processo: arquivo discutido, análise, planejamento e execução.
+- [Plano de evolução](docs/PLANO-EVOLUCAO-2026-12.md) — plano e contexto.
+- [Evolução integrada](docs/EVOLUCAO.md) — mudanças, evidências e limites.
+- [Evolução do dashboard](docs/DASHBOARD-EVOLUCAO.md) — implementação, comparação e teste PostgreSQL.
+- [Benchmark de evolução](docs/BENCHMARK-EVOLUCAO.md) — escopo e limites das consultas de diagnóstico.
+- [Índice de listagem](docs/INDICE-LISTAGEM.md) — método e resultados do índice composto.
+- [Resultados do índice (JSON)](docs/INDICE-LISTAGEM-RESULTADOS.json).
+- [DER](docs/DER.md) — modelo entidade-relacionamento implementado no Prisma.
+- [Arquitetura](docs/ARQUITETURA.md) — persistência, migrations, FTS e limites de validação.
+- [Desempenho FTS](docs/DESEMPENHO-FTS.md) — medidas da busca sobre chamados sintéticos.
+- [Demonstração](docs/DEMONSTRACAO.md) — roteiro da apresentação final.
 - `IA_LOG.md` — registro do uso da IA como copiloto técnico.
-- `docs/DER.md` — modelo entidade-relacionamento implementado no Prisma.
-- `docs/ARQUITETURA.md` — persistência, migrations, Full-Text Search e limites de validação.
-- `docs/DESEMPENHO-FTS.md` — medidas `EXPLAIN (ANALYZE, BUFFERS)` da busca sobre 5.000 chamados (Etapa 8).
-- `docs/DEMONSTRACAO.md` — roteiro da apresentação final (~8 min, Etapas 13–14).
-- `requests.http` — exemplos de chamadas da API (CRUD completo, filtros e busca).
+- `requests.http` — exemplos de chamadas da API.

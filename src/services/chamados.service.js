@@ -1,6 +1,8 @@
 import prisma from '../lib/prisma.js';
 
 const CAMPOS_ORDENACAO = ['criadoEm', 'atualizadoEm', 'titulo', 'prioridade', 'status'];
+const STATUS_VALIDOS = ['ABERTO', 'EM_ATENDIMENTO', 'RESOLVIDO', 'FECHADO'];
+const PRIORIDADES_VALIDAS = ['BAIXA', 'MEDIA', 'ALTA'];
 
 function criarErroHttp(mensagem, status = 400) {
   const error = new Error(mensagem);
@@ -22,7 +24,11 @@ function parseDataFiltro(valor, nomeCampo, fimDoDia = false) {
     ? `${texto}T${fimDoDia ? '23:59:59.999Z' : '00:00:00.000Z'}`
     : texto;
   const data = new Date(iso);
-  if (Number.isNaN(data.valueOf())) {
+  const parteData = texto.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/)?.[1];
+  const dataCalendario = parteData ? new Date(`${parteData}T00:00:00.000Z`) : null;
+  const calendarioImpossivel = dataCalendario
+    && (Number.isNaN(dataCalendario.valueOf()) || dataCalendario.toISOString().slice(0, 10) !== parteData);
+  if (Number.isNaN(data.valueOf()) || calendarioImpossivel) {
     throw criarErroHttp(`Parâmetro "${nomeCampo}" possui data inválida.`);
   }
   return data;
@@ -53,8 +59,14 @@ export function buildListarQuery(filtros = {}) {
   const direcao = ordem === 'asc' ? 'asc' : 'desc';
 
   const where = {};
-  if (status) where.status = status;
-  if (prioridade) where.prioridade = prioridade;
+  if (status) {
+    if (!STATUS_VALIDOS.includes(status)) throw criarErroHttp('Parâmetro "status" inválido.');
+    where.status = status;
+  }
+  if (prioridade) {
+    if (!PRIORIDADES_VALIDAS.includes(prioridade)) throw criarErroHttp('Parâmetro "prioridade" inválido.');
+    where.prioridade = prioridade;
+  }
   if (categoriaId !== undefined && categoriaId !== '') {
     where.categoriaId = parseInteiroPositivo(categoriaId, 'categoriaId');
   }

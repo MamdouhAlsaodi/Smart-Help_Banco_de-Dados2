@@ -41,11 +41,20 @@ test('buildListarQuery aplica filtros de período e múltiplas tags', () => {
   assert.equal(query.where.criadoEm.lte.toISOString(), '2026-10-31T23:59:59.999Z');
 });
 
-test('buildListarQuery rejeita datas inválidas ou intervalo invertido com status 400', () => {
-  assert.throws(
-    () => buildListarQuery({ dataInicio: 'nao-e-data' }),
-    (err) => err.status === 400
-  );
+test('buildListarQuery rejeita enum inválido e datas de calendário impossíveis com status 400', () => {
+  for (const filtros of [
+    { status: 'INVENTADO' },
+    { prioridade: 'URGENTE' },
+    { dataInicio: '2026-02-30' },
+    { dataFim: '2026-02-30T10:00:00Z' },
+    { dataFim: '2026-13-01' },
+    { dataInicio: 'nao-e-data' }
+  ]) {
+    assert.throws(
+      () => buildListarQuery(filtros),
+      (err) => err.status === 400
+    );
+  }
   assert.throws(
     () => buildListarQuery({ dataInicio: '2026-11-10', dataFim: '2026-11-01' }),
     (err) => err.status === 400
