@@ -4,6 +4,7 @@ import { searchRouter } from './routes/search.routes.js';
 import prisma from './lib/prisma.js';
 import { queryTicketAnalytics } from './services/analytics.service.js';
 import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 
 export const app = express();
 
@@ -20,18 +21,56 @@ app.get('/api/estatisticas', async (_req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Documentação interativa OpenAPI 3.0 (/docs e /openapi.json)
+const openApiPath = fileURLToPath(new URL('../docs/openapi.json', import.meta.url));
+app.get('/openapi.json', (_req, res, next) => {
+  try {
+    const spec = JSON.parse(fs.readFileSync(openApiPath, 'utf8'));
+    res.json(spec);
+  } catch (error) { next(error); }
+});
+app.get('/docs', (_req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SmartHelp API — Documentação Interativa</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = () => {
+      if (window.SwaggerUIBundle) {
+        window.SwaggerUIBundle({ url: '/openapi.json', dom_id: '#swagger-ui' });
+      } else {
+        document.getElementById('swagger-ui').innerHTML = '<p>Especificação disponível em <a href="/openapi.json">/openapi.json</a>.</p>';
+      }
+    };
+  </script>
+</body>
+</html>`);
+});
+
 // Rota raiz informativa
 app.get('/', (req, res) => {
   res.json({
     projeto: 'SmartHelp — Banco de Dados II',
     status: 'online',
-    versao: '1.0.0',
-    documentacao: '/requests.http',
+    versao: '1.1.0',
+    documentacao: '/docs',
+    openapi: '/openapi.json',
     endpoints: [
       'GET /health',
+      'GET /docs',
+      'GET /openapi.json',
+      'GET /api/estatisticas',
       'GET /api/chamados',
       'GET /api/chamados/:id',
       'POST /api/chamados',
+      'PUT /api/chamados/:id',
       'PATCH /api/chamados/:id/resolver',
       'GET /api/busca?q=...&limite=5',
       'GET /api/categorias',

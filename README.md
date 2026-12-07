@@ -51,7 +51,7 @@ Sem banco operacional, `GET /health` responde **503** e não simula registros. S
 ## Rotas atuais
 
 - `GET /health`
-- `GET /api/chamados` — filtros opcionais: `status`, `prioridade`, `categoriaId`, `autorId`, `tag`; paginação `pagina`/`limite` (máx. 100); ordenação `ordenarPor` (`criadoEm`, `atualizadoEm`, `titulo`, `prioridade`, `status`) e `ordem` (`asc`/`desc`)
+- `GET /api/chamados` — filtros opcionais `status`, `prioridade`, `categoriaId`, `autorId`, `tag`/`tags`, `dataInicio`/`dataFim`; paginação `pagina`/`limite` (máx. 100), ordenação determinística e metadados opcionais com `incluirMeta=true`.
 - `GET /api/chamados/:id`
 - `POST /api/chamados`
 - `PUT /api/chamados/:id` — edição de `titulo`, `descricao`, `prioridade`, `categoriaId` e `status` (`ABERTO`, `EM_ATENDIMENTO`, `RESOLVIDO`, `FECHADO`); a reabertura preserva a solução já registrada
@@ -60,12 +60,13 @@ Sem banco operacional, `GET /health` responde **503** e não simula registros. S
 - `GET /api/estatisticas` — totais, contagens por status/prioridade e série diária de 14 dias, agregados no PostgreSQL
 - `GET /api/categorias`
 - `GET /api/usuarios`
+- `GET /docs` e `GET /openapi.json` — Swagger UI e especificação OpenAPI 3.0.3.
 
 ## Painel e demonstração de integração
 
 Com a API e um banco descartável contendo dados sintéticos em execução, acesse `/painel/`. O painel permite alterar prioridade/status, registrar solução e reabrir chamados preservando a solução existente. Mantém uma solução por chamado, sem histórico de versões. A página `/painel/integracao.html` simula sistema externo: cada clique envia `POST /api/chamados` e cria registro no banco configurado. Requer pelo menos um usuário e uma categoria e usa o primeiro de cada lista. As evidências e limitações das verificações estão em [docs/DASHBOARD-EVOLUCAO.md](docs/DASHBOARD-EVOLUCAO.md).
 
-O painel é um protótipo acadêmico, sem autenticação nem autorização de aplicação. Não o exponha publicamente nem utilize dados sensíveis. Para criar chamados, o usuário de banco da API precisa da permissão de inserção apropriada; o aplicativo não cria privilégios automaticamente. Uma integração real precisa implementar autenticação, controle de acesso, validação e tratamento de falhas.
+A API e o painel são protótipos acadêmicos, sem autenticação nem autorização de aplicação; as operações POST, PUT e PATCH não têm proteção de acesso. Não os exponha publicamente nem utilize dados sensíveis. Para criar chamados, o usuário de banco da API precisa da permissão de inserção apropriada; o aplicativo não cria privilégios automaticamente. Uma integração real precisa implementar autenticação, controle de acesso, validação e tratamento de falhas.
 
 ## Documentação
 

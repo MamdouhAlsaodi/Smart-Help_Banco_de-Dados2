@@ -16,7 +16,7 @@ A comparação do índice usa o mesmo `SELECT` com `WHERE status = 'ABERTO' ORDE
 
 ## O que não é uma mudança desta fase
 
-Filtros, ordenação, paginação, validação básica e painel já existiam antes desta evolução; não foram criados do zero nem devem ser atribuídos a estes PRs. O plano registra esses pontos de partida. PRs #20 e #21 estão integrados na base indicada, não são trabalho pendente. A documentação não atribui trabalho a Eberson nem faz suposições sobre atividades atuais de qualquer integrante.
+Filtros, ordenação, paginação, validação básica e painel já existiam antes desta evolução; não foram criados do zero nem devem ser atribuídos a estes PRs. O plano registra esses pontos de partida. PRs #20 e #21 estão integrados na base indicada, não são trabalho pendente. A documentação atribui ao PR #24 somente as contribuições efetivamente registradas em seu histórico, sem inferir outras atividades ou aprovação humana.
 
 ## Participação, IA e próximos passos
 
@@ -25,3 +25,9 @@ O histórico dos PRs registra as mudanças integradas. A dupla pode acrescentar 
 O plano registra para sua proposta Hermes Agent (GPT-6.1 Terra); os documentos de diagnóstico e índice registram assistência do Pi com GPT-6-Luna e resumem os respectivos pedidos. Esta atualização documental foi preparada com apoio do Pi a pedido de Mamdouh: pedido resumido — conferir a base integrada e as evidências existentes, corrigir afirmações desatualizadas e documentar resultados e limites sem atribuir trabalho não confirmado. Esses registros resumem solicitações, não transcrições completas.
 
 A orientação de entrega é enviar o link por e-mail **somente em 07/12/2026**. Antes, confirmar com a dupla os nomes completos, turma, disciplina e destinatário. Esta documentação não envia e-mail nem confirma esses dados.
+
+## PR #24 — contribuição registrada e limites da integração
+
+O PR #24 de Eberson Carneiro (`@Mudoviskyy`) acrescentou paginação determinística, metadados opcionais, filtros temporais/tags, documentação OpenAPI com `/docs` e a proposta inicial de agregação do dashboard. Esta atribuição refere-se ao histórico do PR; não significa que cada item foi verificado por esta integração. O dashboard integrado usa a consulta única `queryTicketAnalytics` e os testes principais de equivalência e PostgreSQL foram preservados. A função `buildStatisticsFromAggregates` permanece como helper puro compatível; os testes que exigiam a antiga implementação multi-query foram substituídos pelos testes do contrato atual, sem desativar os testes reais do dashboard.
+
+Durante esta integração, adicionamos cobertura antes da correção para rejeitar enums de filtro desconhecidos e datas impossíveis (por exemplo, `2026-02-30`), então implementamos validação HTTP 400. O teste específico foi observado falhando antes e passando depois. Nenhuma conexão, migration, seed ou operação em banco foi executada. A suíte completa e os limites desta integração constam no relatório de worker indicado pelo solicitante.

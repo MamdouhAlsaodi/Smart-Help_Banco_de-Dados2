@@ -1,0 +1,300 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SmartHelp API — Banco de Dados II",
+    "version": "1.1.0",
+    "description": "API REST de Helpdesk acadêmica. Não há autenticação ou autorização implementadas: operações de escrita (POST, PUT e PATCH) estão sem proteção de aplicação. Não exponha publicamente nem envie dados sensíveis."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor local de desenvolvimento"
+    }
+  ],
+  "tags": [
+    { "name": "Sistema", "description": "Informações gerais e saúde da aplicação" },
+    { "name": "Chamados", "description": "CRUD, filtros, paginação e resolução de chamados" },
+    { "name": "Busca", "description": "Recuperação textual Full-Text Search em português" },
+    { "name": "Estatísticas", "description": "Indicadores agregados nativamente no PostgreSQL" },
+    { "name": "Auxiliares", "description": "Categorias e usuários cadastrados" }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["Sistema"],
+        "summary": "Informações da API",
+        "responses": {
+          "200": { "description": "Metadados e lista de endpoints principais" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Sistema"],
+        "summary": "Healthcheck da API e conexão com PostgreSQL",
+        "responses": {
+          "200": { "description": "Aplicação e banco conectados" },
+          "503": { "description": "Banco de dados indisponível" }
+        }
+      }
+    },
+    "/api/estatisticas": {
+      "get": {
+        "tags": ["Estatísticas"],
+        "summary": "Totais por status, prioridade e série diária (14 dias)",
+        "description": "Executa uma consulta agregada no PostgreSQL; a série contém os últimos 14 dias UTC e os totais gerais abrangem todos os chamados.",
+        "responses": {
+          "200": {
+            "description": "Estatísticas agregadas",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Estatisticas" }
+              }
+            }
+          },
+          "500": { "description": "Erro interno não classificado" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    },
+    "/api/chamados": {
+      "get": {
+        "tags": ["Chamados"],
+        "summary": "Listar chamados com filtros, ordenação determinística e paginação opcional",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/Status" } },
+          { "name": "prioridade", "in": "query", "schema": { "$ref": "#/components/schemas/Prioridade" } },
+          { "name": "categoriaId", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "autorId", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "tag", "in": "query", "schema": { "type": "string" } },
+          { "name": "tags", "in": "query", "description": "Lista separada por vírgula (ex.: vpn,rede)", "schema": { "type": "string" } },
+          { "name": "dataInicio", "in": "query", "description": "Data inicial (YYYY-MM-DD ou ISO-8601)", "schema": { "type": "string" } },
+          { "name": "dataFim", "in": "query", "description": "Data final (YYYY-MM-DD ou ISO-8601)", "schema": { "type": "string" } },
+          { "name": "pagina", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limite", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "ordenarPor", "in": "query", "schema": { "type": "string", "enum": ["criadoEm", "atualizadoEm", "titulo", "prioridade", "status"], "default": "criadoEm" } },
+          { "name": "ordem", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } },
+          { "name": "incluirMeta", "in": "query", "description": "Quando true, retorna { itens, paginacao } e cabeçalhos X-Total-Count / X-Total-Pages", "schema": { "type": "boolean", "default": false } }
+        ],
+        "responses": {
+          "200": { "description": "Lista de chamados ou objeto paginado com metadados" },
+          "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno não classificado" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      },
+      "post": {
+        "tags": ["Chamados"],
+        "summary": "Criar novo chamado",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CriarChamadoInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Chamado criado" },
+          "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno ou falha de persistência não classificada" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    },
+    "/api/chamados/{id}": {
+      "get": {
+        "tags": ["Chamados"],
+        "summary": "Consultar chamado por ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Chamado encontrado" },
+          "404": { "$ref": "#/components/responses/NaoEncontrado" },
+          "500": { "description": "Erro interno não classificado" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      },
+      "put": {
+        "tags": ["Chamados"],
+        "summary": "Atualizar campos de um chamado",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AtualizarChamadoInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Chamado atualizado" },
+          "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "404": { "$ref": "#/components/responses/NaoEncontrado" },
+          "500": { "description": "Erro interno ou falha de persistência não classificada" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    },
+    "/api/chamados/{id}/resolver": {
+      "patch": {
+        "tags": ["Chamados"],
+        "summary": "Registrar solução e marcar chamado como RESOLVIDO",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResolverChamadoInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Chamado resolvido com solução vinculada" },
+          "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno ou falha de persistência não classificada" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    },
+    "/api/busca": {
+      "get": {
+        "tags": ["Busca"],
+        "summary": "Busca Full-Text Search em português nos chamados",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "limite", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "Resultados ranqueados por relevância (ts_rank)" },
+          "400": { "$ref": "#/components/responses/RequisicaoInvalida" },
+          "500": { "description": "Erro interno não classificado" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    },
+    "/api/categorias": {
+      "get": {
+        "tags": ["Auxiliares"],
+        "summary": "Listar categorias com contagem de chamados",
+        "responses": {
+          "200": { "description": "Lista de categorias" },
+          "500": { "description": "Erro interno não classificado" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    },
+    "/api/usuarios": {
+      "get": {
+        "tags": ["Auxiliares"],
+        "summary": "Listar usuários cadastrados",
+        "responses": {
+          "200": { "description": "Lista de usuários" },
+          "500": { "description": "Erro interno não classificado" },
+          "503": { "$ref": "#/components/responses/BancoIndisponivel" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Status": {
+        "type": "string",
+        "enum": ["ABERTO", "EM_ATENDIMENTO", "RESOLVIDO", "FECHADO"]
+      },
+      "Prioridade": {
+        "type": "string",
+        "enum": ["BAIXA", "MEDIA", "ALTA"]
+      },
+      "CriarChamadoInput": {
+        "type": "object",
+        "required": ["titulo", "descricao", "autorId", "categoriaId"],
+        "properties": {
+          "titulo": { "type": "string", "example": "Não consigo acessar minha conta" },
+          "descricao": { "type": "string", "example": "A senha foi redefinida, mas o portal continua informando credenciais inválidas." },
+          "prioridade": { "$ref": "#/components/schemas/Prioridade" },
+          "autorId": { "type": "integer", "example": 1 },
+          "categoriaId": { "type": "integer", "example": 1 },
+          "tags": { "type": "array", "items": { "type": "string" }, "example": ["senha", "acesso"] }
+        }
+      },
+      "AtualizarChamadoInput": {
+        "type": "object",
+        "properties": {
+          "titulo": { "type": "string" },
+          "descricao": { "type": "string" },
+          "prioridade": { "$ref": "#/components/schemas/Prioridade" },
+          "categoriaId": { "type": "integer" },
+          "status": { "$ref": "#/components/schemas/Status" }
+        }
+      },
+      "ResolverChamadoInput": {
+        "type": "object",
+        "required": ["texto", "responsavelId"],
+        "properties": {
+          "texto": { "type": "string", "example": "Conta desbloqueada e nova senha temporária emitida." },
+          "responsavelId": { "type": "integer", "example": 2 }
+        }
+      },
+      "Estatisticas": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "integer" },
+          "status": {
+            "type": "object",
+            "properties": {
+              "ABERTO": { "type": "integer" },
+              "EM_ATENDIMENTO": { "type": "integer" },
+              "RESOLVIDO": { "type": "integer" },
+              "FECHADO": { "type": "integer" }
+            }
+          },
+          "prioridades": {
+            "type": "object",
+            "properties": {
+              "BAIXA": { "type": "integer" },
+              "MEDIA": { "type": "integer" },
+              "ALTA": { "type": "integer" }
+            }
+          },
+          "serie": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "data": { "type": "string", "example": "2026-12-07" },
+                "total": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "erro": { "type": "string" },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "RequisicaoInvalida": {
+        "description": "Dados ou parâmetros inválidos",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } }
+      },
+      "NaoEncontrado": {
+        "description": "Registro não encontrado",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } }
+      },
+      "BancoIndisponivel": {
+        "description": "PostgreSQL indisponível",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } }
+      }
+    }
+  }
+}

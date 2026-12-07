@@ -17,6 +17,17 @@ Quem continuar o projeto deverá identificar seu nome e registrar as novas ativi
 
 ---
 
+## Atualização de dependências durante a integração
+
+**Responsável:** Mamdouh Alsaudi
+**Ferramenta:** Hermes Agent com assistência de IA
+
+**Solicitação resumida:** revisar o trabalho integrado, corrigir os problemas identificados e preparar o projeto para entrega.
+
+**Resultado:** atualização compatível do lockfile para corrigir alertas em Express/body-parser, qs e Zod. O audit ainda apontou quatro alertas altos relacionados à árvore do Prisma; sua atualização principal ficou pendente de avaliação de compatibilidade. A suíte local passou com um teste PostgreSQL opcional pulado; o teste de PostgreSQL foi executado separadamente em banco descartável.
+
+---
+
 ## 01 — Leitura das diretrizes
 
 **Responsável:** Mamdouh Alsaudi  
@@ -494,6 +505,27 @@ Execução do `npm run db:seed` com o banco PostgreSQL ativo na infraestrutura D
 
 **Resultado confirmado:** Os PRs #21 e #22 foram integrados ao `main`. `docs/EVOLUCAO.md` reúne o contexto, as mudanças e as evidências; o README e `docs/DASHBOARD-EVOLUCAO.md` descrevem o dashboard atualizado e suas limitações. Este registro acrescenta prompts reconstruídos para as etapas #17–#22, preservando a distinção entre a reconstrução e a forma original dos pedidos.
 **Limitações e revisão:** Os resultados permanecem limitados às evidências citadas; esta documentação não afirma revisão humana da dupla. A redação desta atualização contou com Pi, provider openai-codex e modelo gpt-6-luna, além de revisão e integração pelo assistente coordenador.
+
+## 29 — Integração da entrega PR #24 com a base main
+
+**Responsável registrado no PR:** Eberson Carneiro (@Mudoviskyy), para as alterações originárias do PR #24; esta resolução de merge não altera nem reatribui essa autoria.
+**Ferramenta desta integração:** Pi coding agent, a pedido do usuário.
+**Modelo:** não registrado neste log.
+**Prompt desta integração:** instrução de integrar PR #24 sobre a base main no worktree isolado, preservar histórico, usar TDD nas correções, não acessar banco real e não finalizar o merge.
+**Resultado desta integração:** mantidos os registros de origem dos PRs #20–#22 e adicionados abaixo os registros descritivos do PR #24 para estatísticas, paginação e OpenAPI. A nova correção de enum/data será registrada no relatório do worker, não como atividade anterior de Eberson.
+**Pendências:** nenhuma afirmação de execução de teste ou revisão atribuída ao autor do PR por esta entrada.
+
+### Registro histórico PR #24 — agregação do dashboard
+
+O log originário do PR registra Eberson Carneiro, Antigravity IDE, Gemini 4 Hydrogen e data 03/12/2026. Relata agregação por status/prioridade e série diária, chamada de rota atualizada e testes unitários; reporta 49 aprovados, 0 falhas e 1 skip. A medição comparativa estava pendente naquele registro. Este é um resumo histórico do registro original, não uma confirmação independente desta integração.
+
+### Registro histórico PR #24 — paginação e filtros
+
+O log originário registra Eberson Carneiro, Antigravity IDE, Gemini 4 Hydrogen e data 04/12/2026. Relata paginação determinística, metadados opcionais, filtros de período/tags e validação HTTP 400; reporta 54 aprovados, 0 falhas e 1 skip. Validação ponta a ponta com PostgreSQL estava pendente naquele registro. O filtro de enum e a validação estrita de datas foram acrescentados nesta integração e não são atribuídos ao registro original.
+
+### Registro histórico PR #24 — OpenAPI e documentação
+
+O log originário registra Eberson Carneiro, Antigravity IDE, Gemini 4 Hydrogen e data 07/12/2026. Relata especificação OpenAPI 3.0.3, `/docs`, `/openapi.json` e testes HTTP; reporta 57 aprovados, 0 falhas e 1 skip, com PR ainda pendente naquele registro. Esta integração ajusta documentação para refletir autenticação ausente e respostas observáveis.
 
 ## Próximos registros
 
