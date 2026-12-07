@@ -17,6 +17,17 @@ Quem continuar o projeto deverá identificar seu nome e registrar as novas ativi
 
 ---
 
+## Atualização de dependências durante a integração
+
+**Responsável:** Mamdouh Alsaudi
+**Ferramenta:** Hermes Agent com assistência de IA
+
+**Solicitação resumida:** revisar o trabalho integrado, corrigir os problemas identificados e preparar o projeto para entrega.
+
+**Resultado:** atualização compatível do lockfile para corrigir alertas em Express/body-parser, qs e Zod. O audit ainda apontou quatro alertas altos relacionados à árvore do Prisma; sua atualização principal ficou pendente de avaliação de compatibilidade. A suíte local passou com um teste PostgreSQL opcional pulado; o teste de PostgreSQL foi executado separadamente em banco descartável.
+
+---
+
 ## 01 — Leitura das diretrizes
 
 **Responsável:** Mamdouh Alsaudi  
