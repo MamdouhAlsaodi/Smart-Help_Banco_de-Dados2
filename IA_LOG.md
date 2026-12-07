@@ -17,6 +17,17 @@ Quem continuar o projeto deverá identificar seu nome e registrar as novas ativi
 
 ---
 
+## Ajuste do escopo acadêmico
+
+**Responsável:** Mamdouh Alsaudi
+**Ferramenta:** Hermes Agent (GPT-6.1 Terra)
+
+**Solicitação resumida:** avaliar a entrega acadêmica e retirar do plano atual as propostas não realizadas, concentrando o documento no projeto e nas melhorias efetivamente entregues.
+
+**Resultado:** o escopo foi resumido sem apresentar itens não executados como concluídos; a proposta original permanece no histórico Git. O relatório de evolução foi atualizado com os resultados de testes de integração já executados.
+
+---
+
 ## Atualização de dependências durante a integração
 
 **Responsável:** Mamdouh Alsaudi

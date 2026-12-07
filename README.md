@@ -70,7 +70,7 @@ A API e o painel são protótipos acadêmicos, sem autenticação nem autorizaç
 
 ## Documentação
 
-- [Plano de evolução](docs/PLANO-EVOLUCAO-2026-12.md) — plano e contexto.
+- [Escopo da entrega acadêmica](docs/PLANO-EVOLUCAO-2026-12.md) — resumo do que foi desenvolvido e seus limites.
 - [Evolução integrada](docs/EVOLUCAO.md) — mudanças, evidências e limites.
 - [Evolução do dashboard](docs/DASHBOARD-EVOLUCAO.md) — implementação, comparação e teste PostgreSQL.
 - [Benchmark de evolução](docs/BENCHMARK-EVOLUCAO.md) — escopo e limites das consultas de diagnóstico.
