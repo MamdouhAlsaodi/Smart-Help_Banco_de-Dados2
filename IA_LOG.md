@@ -445,6 +445,29 @@ Validação ponta a ponta com PostgreSQL ativo em ambiente Docker.
 
 ---
 
+## 26 — Documentação interativa OpenAPI 3.0 (`/docs`) e relatório de evolução
+
+**Responsável:** Eberson Carneiro (@Mudoviskyy)  
+**Ferramenta:** Antigravity IDE  
+**Modelo:** Gemini 4 Hydrogen  
+**Data:** 07/12/2026  
+
+**Prompt:**  
+Implementar o item 5 das melhorias (especificação OpenAPI 3.0, interface `/docs` e relatório `docs/EVOLUCAO.md`), explicar o impacto no sistema, registrar nos logs e enviar ao Git.
+
+**Resultado:**  
+- `docs/openapi.json`: especificação OpenAPI 3.0.3 cobrindo todas as rotas, filtros, paginação e códigos HTTP (`200`, `201`, `400`, `404`, `409`, `503`).
+- `src/app.js`: servindo `GET /openapi.json` e `GET /docs` (Swagger UI), com referência na rota raiz `/`.
+- `docs/EVOLUCAO.md`: documento consolidado de evolução conforme o modelo do `docs/PLANO-EVOLUCAO-2026-12.md`.
+- `test/openapi.test.js`: 3 novos testes HTTP validando `/openapi.json`, `/docs` e `/`.
+- `docs/PROMPTS_LOG.md`: adicionado Registro 04.
+- `npm test`: 57 aprovados, 0 falhas, 1 skip (Compose sem daemon Docker local).
+
+**Pendências:**  
+Abrir Pull Request de `feat/melhorias-smarthelp` para `MamdouhAlsaodi/Smart-Help_Banco_de-Dados2` (`main`).
+
+---
+
 ## Próximos registros
 
 As próximas atividades deverão seguir o formato:

@@ -80,3 +80,31 @@ Implementada a paginação determinística, metadados compatíveis e filtros por
 - **Proteção contra Erros 500:** parâmetros inválidos (`pagina=0`, `pagina=-1`, `dataInicio` inválida) agora são bloqueados com `400 Bad Request` antes de chegarem ao Prisma/PostgreSQL.
 - **Navegação Rica sem Quebrar Consumidores:** o painel ou novos clientes podem usar `incluirMeta=true` para exibir total de páginas e botões Anterior/Próxima, enquanto scripts e rotas antigas continuam recebendo o array esperado.
 - **Consultas Temporais e por Múltiplas Tags:** viabiliza relatórios e filtros por período aproveitando o índice composto `(status, criadoEm)` e o índice `criadoEm`.
+
+---
+
+## Registro 04 — Item 5: Documentação Interativa OpenAPI 3.0 (`/docs`) e Relatório de Evolução
+
+**Data:** 07/12/2026  
+**Responsável:** Eberson Carneiro (@Mudoviskyy)  
+
+### Solicitação / Prompt do Usuário
+> vamos com o item 5, quero explicação ao fim de como isso
+
+### Resposta / Implementação Realizada
+Implementada a especificação OpenAPI 3.0.3, interface interativa `/docs` e consolidação do documento `docs/EVOLUCAO.md`:
+
+- **`docs/openapi.json`**:
+  - Especificação OpenAPI 3.0.3 completa descrevendo todas as rotas (`/`, `/health`, `/api/estatisticas`, `/api/chamados`, `/api/chamados/{id}`, `/api/chamados/{id}/resolver`, `/api/busca`, `/api/categorias`, `/api/usuarios`), parâmetros de filtro/paginação, schemas e respostas HTTP (`200`, `201`, `400`, `404`, `409`, `503`).
+- **`src/app.js`**:
+  - Adicionados os endpoints `GET /openapi.json` e `GET /docs` (interface Swagger UI carregando `/openapi.json`), e atualizada a rota raiz `/` para referenciar `/docs` e `/openapi.json`.
+- **`docs/EVOLUCAO.md`**:
+  - Criado o relatório consolidado de evolução seguindo o modelo do `docs/PLANO-EVOLUCAO-2026-12.md`, registrando contexto, alterações, testes e limitações das melhorias implementadas.
+- **`test/openapi.test.js`**:
+  - Adicionados 3 testes HTTP verificando `GET /openapi.json`, `GET /docs` e `GET /` sem dependência de banco ativo.
+- **Validação:** `npm test` executado com sucesso (57 aprovados, 0 falhas, 1 skip de Compose sem daemon Docker).
+
+### Como Isso Melhora o Sistema
+- **Documentação Viva e Testável:** qualquer pessoa (professor, colega ou ferramenta externa) acessa `http://localhost:3000/docs` no navegador para visualizar parâmetros, formatos JSON e testar requisições diretamente sem precisar editar `requests.http` ou usar curl manualmente.
+- **Contrato Formal Padronizado:** o arquivo `/openapi.json` segue o padrão da indústria (OpenAPI 3.0.3), podendo ser importado direto no Postman, Insomnia ou geradores de clientes.
+- **Rastreabilidade para Entrega:** o `docs/EVOLUCAO.md` reúne o antes/depois, os arquivos alterados e os limites reais de validação em um único documento pronto para apresentação.
