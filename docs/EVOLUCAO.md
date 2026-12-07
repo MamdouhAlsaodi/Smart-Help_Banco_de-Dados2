@@ -1,6 +1,6 @@
 # Evolução do SmartHelp
 
-**Base desta entrega:** `13d729f8f5f290fb9b979495090efce88f24d6e0` (merge de PRs #20 e #21, verificado). Esta documentação registra trabalho integrado e distingue resultados medidos de limites e itens não verificados. O objetivo acadêmico descrito no [plano](PLANO-EVOLUCAO-2026-12.md) é demonstrar evolução com contexto, motivo, mudança e evidência, sem atribuir atividades sem confirmação.
+**Base inicial deste relatório:** `13d729f8f5f290fb9b979495090efce88f24d6e0` (merge de PRs #20 e #21, verificado). O documento também registra a integração posterior do PR #24. Esta documentação registra trabalho integrado e distingue resultados medidos de limites e itens não verificados. O objetivo acadêmico descrito no [escopo da entrega](PLANO-EVOLUCAO-2026-12.md) é demonstrar evolução com contexto, motivo, mudança e evidência, sem atribuir atividades sem confirmação.
 
 ## Trabalho integrado
 
@@ -22,7 +22,7 @@ Filtros, ordenação, paginação, validação básica e painel já existiam ant
 
 O histórico dos PRs registra as mudanças integradas. A dupla pode acrescentar contribuições futuras somente com autoria, contexto, testes e links verificáveis; este registro não presume participação não documentada.
 
-O plano registra para sua proposta Hermes Agent (GPT-6.1 Terra); os documentos de diagnóstico e índice registram assistência do Pi com GPT-6-Luna e resumem os respectivos pedidos. Esta atualização documental foi preparada com apoio do Pi a pedido de Mamdouh: pedido resumido — conferir a base integrada e as evidências existentes, corrigir afirmações desatualizadas e documentar resultados e limites sem atribuir trabalho não confirmado. Esses registros resumem solicitações, não transcrições completas.
+O plano original registrou para sua proposta Hermes Agent (GPT-6.1 Terra); os documentos de diagnóstico e índice registram assistência do Pi com GPT-6-Luna e resumem os respectivos pedidos. Esta atualização documental foi preparada com apoio do Pi a pedido de Mamdouh: pedido resumido — conferir a base integrada e as evidências existentes, corrigir afirmações desatualizadas e documentar resultados e limites sem atribuir trabalho não confirmado. Esses registros resumem solicitações, não transcrições completas.
 
 A orientação de entrega é enviar o link por e-mail **somente em 07/12/2026**. Antes, confirmar com a dupla os nomes completos, turma, disciplina e destinatário. Esta documentação não envia e-mail nem confirma esses dados.
 
@@ -30,4 +30,4 @@ A orientação de entrega é enviar o link por e-mail **somente em 07/12/2026**.
 
 O PR #24 de Eberson Carneiro (`@Mudoviskyy`) acrescentou paginação determinística, metadados opcionais, filtros temporais/tags, documentação OpenAPI com `/docs` e a proposta inicial de agregação do dashboard. Esta atribuição refere-se ao histórico do PR; não significa que cada item foi verificado por esta integração. O dashboard integrado usa a consulta única `queryTicketAnalytics` e os testes principais de equivalência e PostgreSQL foram preservados. A função `buildStatisticsFromAggregates` permanece como helper puro compatível; os testes que exigiam a antiga implementação multi-query foram substituídos pelos testes do contrato atual, sem desativar os testes reais do dashboard.
 
-Durante esta integração, adicionamos cobertura antes da correção para rejeitar enums de filtro desconhecidos e datas impossíveis (por exemplo, `2026-02-30`), então implementamos validação HTTP 400. O teste específico foi observado falhando antes e passando depois. Nenhuma conexão, migration, seed ou operação em banco foi executada. A suíte completa e os limites desta integração constam no relatório de worker indicado pelo solicitante.
+Durante a integração, foram adicionados testes e validação HTTP 400 para enums de filtro desconhecidos e datas impossíveis (por exemplo, `2026-02-30`). A suíte local registrou 61 testes aprovados e um teste de PostgreSQL ignorado na execução geral; este foi executado separadamente em banco descartável, com um teste aprovado e nenhum ignorado. As quatro migrations foram aplicadas nesse banco sintético. No CI da integração, os jobs de API, schema, FTS, migration e dashboard passaram. Nenhum banco existente de desenvolvimento ou demonstração foi alterado.
